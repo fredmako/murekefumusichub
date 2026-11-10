@@ -1,14 +1,21 @@
 ﻿import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Award,
+  BadgeCheck,
+  CalendarCheck,
   CirclePlay,
+  Clock3,
+  Drum,
   FileText,
   GraduationCap,
   Headphones,
   LayoutDashboard,
+  MapPin,
   MessageSquare,
   Music,
+  Music2,
+  Phone,
   Quote,
   ShieldCheck,
   SlidersHorizontal,
@@ -16,7 +23,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Card, CardContent } from "@/app/components/ui/card";
-import { Button } from "@/app/components/ui/button";
 import ShowBanner from "../utils/privacyBanner";
 import { useTheme } from "@/context/ThemeContext";
 import bg1 from "@/app/components/images/bg_1.jpg";
@@ -29,6 +35,11 @@ import bg7 from "@/app/components/images/bg_7.jpg";
 import bg9 from "@/app/components/images/bg_9.jpg";
 import bg10 from "@/app/components/images/bg_10.jpg";
 import bg11 from "@/app/components/images/bg_11.jpg";
+import choir from "@/app/components/images/ensemble-choir.jpg";
+import brass from "@/app/components/images/ensemble-brass.jpg";
+import strings from "@/app/components/images/ensemble-strings.jpg";
+import sax from "@/app/components/images/ensemble-sax.jpg";
+import liveband from "@/app/components/images/ensemble-liveband.jpg";
 
 interface LandingImage {
   id: string;
@@ -72,6 +83,89 @@ const testimonials = [
     message:
       "Murekefu Sam served as a vital part of the KenGen musical program between 2018 and 2020. As our music director, he demonstrated a rare combination of artistic brilliance and disciplined leadership that significantly elevated our corporate identity.\n\nDuring his tenure, Sam's contributions were twofold:\nVocal Excellence & Instruction: As our Music Instructor and Voice Coach, Sam transformed the KenGen Choir. Through his technical guidance, he refined the choir's vocal range and performance quality, leading them to successful presentations at various high-profile corporate functions. His ability to inspire a group of employees to perform at a professional level was exceptional.\n\nThe KenGen Anthem: Sam was the lead composer for the proposed KenGen Company Anthem. He worked diligently on this project, crafting a musical identity that reflected our corporate values. While the anthem is currently under review for formal adoption following the interruption caused by the COVID-19 pandemic in 2020, the foundation he built remains a testament to his skill as a composer.\n\nSam is a dedicated professional who can bridge the gap between creative artistry and corporate requirements. He is a disciplined director and a gifted mentor who we highly recommend for any large-scale musical or branding project.",
     author: "Carol Sirali, KenGen Choir",
+  },
+];
+
+const performanceVenues = [
+  "Malls & shopping centres",
+  "Hotels",
+  "Restaurants & entertainment venues",
+  "Corporate events",
+  "Churches & ministry",
+  "University, college & school graduations",
+  "Weddings",
+  "Product launches",
+  "Christmas and festive events",
+];
+
+const whyChooseUs = [
+  "Professional vocal preparation and musicianship",
+  "Flexible ensembles and performance formats",
+  "Versatile repertoire: classical, contemporary, gospel, African, patriotic and festive music",
+  "Suitable for formal, corporate, festive and ministry settings",
+  "Performances tailored to your audience, venue and brief",
+];
+
+const ensembles = [
+  {
+    name: "Choir",
+    image: choir,
+    alt: "Choir performing on stage in matching black attire",
+    description:
+      "Traditional and contemporary songs, sacred music, African repertoire, patriotic selections and festive carols.",
+    points: [
+      "A cappella or accompanied",
+      "Flexible choir sizes",
+      "Corporate, church, school and festive events",
+    ],
+  },
+  {
+    name: "Brass Band",
+    image: brass,
+    alt: "Brass band performing with trumpets and trombones",
+    description:
+      "A bold, celebratory sound that adds energy, colour and ceremony to your event.",
+    points: [
+      "Processions and outdoor events",
+      "Corporate functions and celebrations",
+      "Can perform alone or alongside other ensembles",
+    ],
+  },
+  {
+    name: "Strings Ensemble",
+    image: strings,
+    alt: "Strings ensemble with violins and cello",
+    description:
+      "A refined instrumental sound for elegant, intimate and formal occasions.",
+    points: [
+      "Violins, viola, cello and double bass options",
+      "Weddings, dinners and receptions",
+      "Classical, contemporary and special arrangements",
+    ],
+  },
+  {
+    name: "Saxophone Player",
+    image: sax,
+    alt: "Saxophone player performing in a tuxedo",
+    description:
+      "A featured saxophone performer for smooth, soulful and dynamic live music.",
+    points: [
+      "Solo or with the live band/choir",
+      "Cocktail receptions, dinners and weddings",
+      "Jazz, gospel, pop and special requests",
+    ],
+  },
+  {
+    name: "Live Band",
+    image: liveband,
+    alt: "Live band performing on stage with full band setup",
+    description:
+      "A dynamic live band bringing a full, engaging sound to your event.",
+    points: [
+      "Vocals, keyboard, guitar, bass, drums and more as arranged",
+      "Gospel, pop, jazz, African, contemporary and requested songs",
+      "Concerts, corporate events, weddings, dinners and launches",
+    ],
   },
 ];
 
@@ -198,8 +292,22 @@ const LANDING_DARK_IMAGES: LandingImage[] = [
   { id: "dark-program-6", url: bg9, alt: "Choir collaboration in blue lighting" },
 ];
 
+const ensembleIconFor = (name: string) => {
+  switch (name) {
+    case "Brass Band":
+      return <Drum className="size-5" />;
+    case "Strings Ensemble":
+      return <Music2 className="size-5" />;
+    case "Saxophone Player":
+      return <Music className="size-5" />;
+    case "Live Band":
+      return <Headphones className="size-5" />;
+    default:
+      return <Users className="size-5" />;
+  }
+};
+
 export const LandingPage = () => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { mode } = useTheme();
   const isDarkMode = mode === "dark";
@@ -245,6 +353,8 @@ export const LandingPage = () => {
           aria-hidden="true"
         />
       ) : null}
+
+      {/* ============ HERO / PERFORMANCE PORTFOLIO ============ */}
       <section className="section-shell route-backdrop-panel texture-speckle motion-reveal relative overflow-hidden rounded-3xl border border-white/45 bg-card/35 shadow-[0_28px_60px_-38px_rgba(15,23,42,0.72)] dark:border-white/10 dark:bg-card/30">
         {pickImageUrl(1) ? (
           <div
@@ -261,38 +371,39 @@ export const LandingPage = () => {
             aria-hidden="true"
           />
         ) : null}
-        <div className="relative z-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <div>
-            <span className="soft-kicker">Choral Studio Platform</span>
-            <h1 className="mt-5 text-5xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-6xl">
-              Train Better. Perform Better. Publish Better.
+        <div className="relative z-10 p-6 sm:p-8 lg:p-12">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="soft-kicker">
+              Expanded Performance Portfolio
+            </span>
+            <h1 className="mt-5 text-5xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-6xl">
+              Professional live music for every occasion
             </h1>
-            <p className="mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">
-              Murekefu Music Hub brings together composition publishing,
-              arrangements, discovery, learner journeys, and admin operations
-              in one connected music platform.
+            <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground sm:text-lg">
+              Murekefu Music Hub delivers polished live music and choral
+              performances for audiences, customers, guests, congregations and
+              event attendees. Our singers and musicians focus on musicality,
+              stage presence and engaging live performance.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link to="/marketplace">
-                <Button size="lg">
-                  Explore Music Hub
-                </Button>
+                <Button size="lg">Explore Music Hub</Button>
               </Link>
               <Link to="/enroll">
                 <Button size="lg" variant="outline">
                   Learn Music
                 </Button>
               </Link>
-              <Link to="/help">
+              <Link to="/contact">
                 <Button size="lg" variant="outline">
-                  User Manuals
+                  Book an Ensemble
                 </Button>
               </Link>
             </div>
-            <div className="mt-8 grid max-w-md grid-cols-3 gap-3 text-sm">
+            <div className="mt-8 grid max-w-lg grid-cols-3 gap-3 text-sm">
               <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-2xl font-bold">4</p>
-                <p className="text-muted-foreground">Role Journeys</p>
+                <p className="text-2xl font-bold">5</p>
+                <p className="text-muted-foreground">Ensembles</p>
               </div>
               <div className="rounded-xl border border-border/70 bg-card p-3">
                 <p className="text-2xl font-bold">PDF + MIDI</p>
@@ -305,45 +416,323 @@ export const LandingPage = () => {
             </div>
           </div>
 
-          <Card
-            className="lift-card motion-float texture-speckle overflow-hidden border-0 text-white"
-            style={{
-              backgroundImage: `${
-                isDarkMode
-                  ? "linear-gradient(to bottom right, rgba(6,23,43,0.84), rgba(13,45,78,0.7))"
-                  : "linear-gradient(to bottom right, rgba(11,63,69,0.78), rgba(15,118,110,0.62))"
-              }, ${pickImageUrl(2) ? `url(${pickImageUrl(2)})` : "none"}`,
-              backgroundPosition: "center",
-              backgroundSize: "cover",
-            }}
-          >
-            <CardContent className="p-8 sm:p-10">
-              <div className="inline-flex items-center rounded-full bg-white/20 px-3 py-1 text-xs font-semibold tracking-wide">
-                Featured
-              </div>
-              <h2 className="mt-5 text-3xl font-semibold leading-tight">
-                Built for compositions and arrangements by Murekefu Sam
-              </h2>
-              <p className="mt-4 text-sm text-white/85 sm:text-base">
-                From first rehearsal to final upload, manage growth and
-                distribution in one streamlined environment.
-              </p>
-              <ul className="mt-6 space-y-2 text-sm text-white/90">
-                <li>Performance-ready vocal training</li>
-                <li>Composition publishing and monetization</li>
-                <li>Role-based dashboards for team workflows</li>
-              </ul>
-            </CardContent>
-          </Card>
+          <div className="mt-12 grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                title: "Choir",
+                image: choir,
+                alt: "Choir performing live on stage",
+              },
+              {
+                title: "Brass Band",
+                image: brass,
+                alt: "Brass band performing with trumpets and trombones",
+              },
+              {
+                title: "Live Band",
+                image: liveband,
+                alt: "Live band performing with full stage setup",
+              },
+            ].map((item) => (
+              <Card
+                key={item.title}
+                className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
+              >
+                <div className="aspect-[3/2] w-full overflow-hidden bg-muted">
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    className={`h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04] ${
+                      isDarkMode
+                        ? "brightness-[0.82] contrast-[1.06] saturate-90"
+                        : ""
+                    }`}
+                    loading="eager"
+                    decoding="async"
+                    sizes="(min-width: 640px) 33vw, 100vw"
+                  />
+                </div>
+                <CardContent className="p-4">
+                  <p className="text-sm font-semibold text-foreground">
+                    {item.title}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       </section>
 
       <ShowBanner onAccept={handleAcceptPrivacy} />
 
-      <section className="section-shell motion-reveal pt-10">
+      {/* ============ WHO WE ARE / WHERE WE PERFORM ============ */}
+      <section id="about" className="section-shell motion-reveal pt-10">
+        <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <Card
+            className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
+            style={{
+              backgroundImage: `${
+                isDarkMode
+                  ? "linear-gradient(145deg, rgba(7,23,44,0.86), rgba(15,45,79,0.72))"
+                  : "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(240,250,247,0.74))"
+              }, ${pickImageUrl(4) ? `url(${pickImageUrl(4)})` : "none"}`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          >
+            <CardContent className="p-6 sm:p-8">
+              <span className="soft-kicker bg-card/70">Who We Are</span>
+              <h2 className="mt-5 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                Polished live music and choral performance
+              </h2>
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                Our experience includes major live platforms, Kenya Music
+                Festival performances, church ministry and live entertainment
+                productions. We have also worked with established artists,
+                including Nyashinski during The Showman Residency.
+              </p>
+
+              <div className="mt-8">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Where We Perform
+                </p>
+                <ul className="mt-4 grid gap-2 text-sm text-foreground sm:grid-cols-2">
+                  {performanceVenues.map((venue) => (
+                    <li key={venue} className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <span className="leading-6">{venue}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4">
+            <Card className="lift-card motion-reveal texture-speckle border-border/70">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex rounded-full bg-primary/10 p-2 text-primary">
+                    <BadgeCheck className="size-5" />
+                  </span>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    Why Choose Us?
+                  </h3>
+                </div>
+                <ul className="mt-4 space-y-2 text-sm leading-6 text-muted-foreground">
+                  {whyChooseUs.map((point) => (
+                    <li key={point} className="flex items-start gap-2">
+                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="lift-card motion-reveal texture-speckle border-border/70">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex rounded-full bg-primary/10 p-2 text-primary">
+                    <CalendarCheck className="size-5" />
+                  </span>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    Our Performance Approach
+                  </h3>
+                </div>
+                <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                  From refined background music and elegant ceremony sets to
+                  energetic stage performances, we can tailor the ensemble
+                  size, repertoire, duration and presentation to the event.
+                </p>
+                <p className="mt-4 text-base font-semibold text-foreground">
+                  Music excellence guaranteed.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ ENSEMBLES & SERVICES ============ */}
+      <section id="ensembles" className="section-shell motion-reveal pt-2">
+        <div className="mb-10">
+          <span className="soft-kicker">Our Ensembles &amp; Services</span>
+          <h2 className="section-title">
+            Choose one feature ensemble or combine formats
+          </h2>
+          <p className="section-copy">
+            Choose one feature ensemble or combine formats for a richer
+            live-music experience. Availability, lineup and repertoire are
+            arranged to suit each event.
+          </p>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {ensembles.map((ensemble, index) => (
+            <Card
+              key={ensemble.name}
+              className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
+              style={{ animationDelay: `${index * 90}ms` }}
+            >
+              <div className="aspect-[3/2] w-full overflow-hidden bg-muted">
+                <img
+                  src={ensemble.image}
+                  alt={ensemble.alt}
+                  className={`h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04] ${
+                    isDarkMode
+                      ? "brightness-[0.82] contrast-[1.06] saturate-90"
+                      : ""
+                  }`}
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                />
+              </div>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 text-primary">
+                  {ensembleIconFor(ensemble.name)}
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {ensemble.name}
+                  </h3>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  {ensemble.description}
+                </p>
+                <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
+                  {ensemble.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2">
+                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+                      <span className="leading-6">{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+
+          <Card className="lift-card motion-reveal texture-speckle overflow-hidden border-0 bg-gradient-to-br from-[#0b3f45] to-primary text-white">
+            <CardContent className="flex h-full flex-col justify-center p-6">
+              <div className="inline-flex w-fit items-center rounded-full bg-white/20 px-3 py-1 text-xs font-semibold tracking-wide">
+                Booking
+              </div>
+              <h3 className="mt-4 text-2xl font-semibold leading-tight">
+                Book an ensemble for your event
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-white/90">
+                Performance fees are open to negotiation based on event
+                location, duration, and logistics.
+              </p>
+              <div className="mt-6">
+                <Link to="/contact">
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="w-full sm:w-auto"
+                  >
+                    Enquire Now
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <p className="mt-6 text-xs leading-5 text-muted-foreground">
+          Ensemble images are illustrative promotional visuals. Actual lineups,
+          instrumentation and availability are confirmed during booking.
+        </p>
+      </section>
+
+      {/* ============ BOOKING / REQUIREMENTS / CONTACT ============ */}
+      <section id="booking" className="section-shell motion-reveal pt-2">
+        <Card className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70">
+          <CardContent className="p-6 sm:p-8">
+            <div className="grid gap-8 md:grid-cols-3">
+              <div>
+                <div className="flex items-center gap-2 text-primary">
+                  <Clock3 className="size-5" />
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground">
+                    Booking &amp; Fees
+                  </h3>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  Performance fees are open to negotiation based on event
+                  location, duration, and logistics.
+                </p>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2 text-primary">
+                  <BadgeCheck className="size-5" />
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground">
+                    Requirements
+                  </h3>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                  Performance space and drinking water for singers and
+                  musicians. Technical requirements to be agreed for each
+                  lineup.
+                </p>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2 text-primary">
+                  <Phone className="size-5" />
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground">
+                    Contact Murekefu Music Hub
+                  </h3>
+                </div>
+                <div className="mt-3 space-y-1.5 text-sm leading-6 text-muted-foreground">
+                  <p>
+                    Website:{" "}
+                    <span className="text-foreground">
+                      murekefumusichub.studio
+                    </span>
+                  </p>
+                  <p>
+                    Email:{" "}
+                    <a
+                      href="mailto:murekefumusichub@gmail.com"
+                      className="text-primary hover:underline"
+                    >
+                      murekefumusichub@gmail.com
+                    </a>
+                  </p>
+                  <p>
+                    TikTok:{" "}
+                    <span className="text-foreground">@murekefumusichub</span>
+                  </p>
+                  <p>
+                    Tel:{" "}
+                    <a
+                      href="tel:+254790989068"
+                      className="text-primary hover:underline"
+                    >
+                      +254 790 989 068
+                    </a>{" "}
+                    /{" "}
+                    <a
+                      href="tel:+254708603098"
+                      className="text-primary hover:underline"
+                    >
+                      +254 708 603 098
+                    </a>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* ============ PLATFORM ============ */}
+      <section className="section-shell motion-reveal pt-2">
         <div className="mb-10">
           <span className="soft-kicker">Platform Updates</span>
-          <h2 className="section-title">More than a landing page, this is a working music system</h2>
+          <h2 className="section-title">
+            More than a landing page, this is a working music system
+          </h2>
           <p className="section-copy">
             The platform now supports structured learning, music publishing,
             buyer workflows, community chat, admin control, reporting, and
@@ -365,15 +754,18 @@ export const LandingPage = () => {
             }}
           >
             <CardContent className="p-6 sm:p-8">
-              <span className="soft-kicker bg-card/70">Role-Based Product Design</span>
+              <span className="soft-kicker bg-card/70">
+                Role-Based Product Design
+              </span>
               <h3 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
-                One connected platform for learning, creating, buying, and managing
+                One connected platform for learning, creating, buying, and
+                managing
               </h3>
               <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                Murekefu Music Hub now goes beyond discovery. It supports learners
-                who are enrolling and studying, composers publishing music,
-                buyers previewing and purchasing, and admins keeping the whole
-                system organized.
+                Murekefu Music Hub now goes beyond discovery. It supports
+                learners who are enrolling and studying, composers publishing
+                music, buyers previewing and purchasing, and admins keeping the
+                whole system organized.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium text-muted-foreground">
@@ -401,7 +793,9 @@ export const LandingPage = () => {
                     <div className="mb-3 inline-flex rounded-full bg-primary/10 p-2">
                       {role.icon}
                     </div>
-                    <p className="text-sm font-semibold text-foreground">{role.title}</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {role.title}
+                    </p>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
                       {role.description}
                     </p>
@@ -449,6 +843,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
+      {/* ============ INSTRUMENT FOCUS ============ */}
       <section className="section-shell motion-reveal pt-2">
         <div className="mb-8">
           <span className="soft-kicker">Instrument Focus</span>
@@ -500,6 +895,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
+      {/* ============ WHY US ============ */}
       <section className="section-shell texture-fabric motion-reveal relative">
         {pickImageUrl(5) ? (
           <div
@@ -554,13 +950,14 @@ export const LandingPage = () => {
         </div>
       </section>
 
+      {/* ============ TESTIMONIALS ============ */}
       <section id="testimonials" className="section-shell">
         <div className="mb-10">
           <span className="soft-kicker">Success Stories</span>
           <h2 className="section-title">What choirs say</h2>
         </div>
         <div className="grid gap-5 lg:grid-cols-3">
-                    {testimonials.map((testimonial, index) => {
+          {testimonials.map((testimonial, index) => {
             const isExpanded = Boolean(expandedTestimonials[testimonial.id]);
             const maxPreviewLength = 260;
             const canExpand = testimonial.message.length > maxPreviewLength;
@@ -605,6 +1002,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
+      {/* ============ CTA ============ */}
       <section className="section-shell">
         <Card className="motion-float-delayed texture-speckle overflow-hidden border-0 bg-gradient-to-r from-[#0b3f45] to-primary text-white">
           <CardContent className="p-8 text-center sm:p-12">
@@ -657,8 +1055,8 @@ export const LandingPage = () => {
                 </span>
               </div>
               <p className="max-w-md text-sm leading-6 text-muted-foreground">
-                A connected home for music discovery, learning, composition,
-                arrangements, and community workflows.
+                A connected home for live performance, music discovery,
+                learning, composition, arrangements, and community workflows.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link to="/enroll">
@@ -677,17 +1075,29 @@ export const LandingPage = () => {
                 Explore
               </p>
               <div className="mt-4 space-y-2 text-sm">
-                <Link to="/about" className="block text-muted-foreground hover:text-foreground">
-                  About Us
+                <Link
+                  to="/#about"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Who We Are
                 </Link>
-                <Link to="/contact" className="block text-muted-foreground hover:text-foreground">
-                  Contact
+                <Link
+                  to="/#ensembles"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Ensembles &amp; Services
                 </Link>
-                <Link to="/help" className="block text-muted-foreground hover:text-foreground">
-                  Help &amp; Manuals
+                <Link
+                  to="/#booking"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Booking &amp; Fees
                 </Link>
-                <Link to="/privacy-policy" className="block text-muted-foreground hover:text-foreground">
-                  Privacy Policy
+                <Link
+                  to="/#testimonials"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Testimonials
                 </Link>
               </div>
             </div>
@@ -697,14 +1107,29 @@ export const LandingPage = () => {
                 Primary Links
               </p>
               <div className="mt-4 space-y-2 text-sm">
-                <Link to="/enroll" className="block text-muted-foreground hover:text-foreground">
+                <Link
+                  to="/enroll"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
                   Learn
                 </Link>
-                <Link to="/marketplace" className="block text-muted-foreground hover:text-foreground">
-                  Arrangements & Compositions
+                <Link
+                  to="/marketplace"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Arrangements &amp; Compositions
                 </Link>
-                <Link to="/manage-account" className="block text-muted-foreground hover:text-foreground">
-                  Manage Account
+                <Link
+                  to="/contact"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Contact
+                </Link>
+                <Link
+                  to="/help"
+                  className="block text-muted-foreground hover:text-foreground"
+                >
+                  Help &amp; Manuals
                 </Link>
               </div>
             </div>
@@ -726,8 +1151,13 @@ export const LandingPage = () => {
           </div>
 
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-            <p>(c) {new Date().getFullYear()} Murekefu Music Hub. All rights reserved.</p>
-            <p>Built for compositions and arrangements by Murekefu Sam.</p>
+            <p>
+              (c) {new Date().getFullYear()} Murekefu Music Hub. All rights
+              reserved.
+            </p>
+            <p className="font-medium tracking-wide text-foreground">
+              Music &bull; Education &bull; Community
+            </p>
           </div>
         </div>
       </footer>
@@ -736,10 +1166,3 @@ export const LandingPage = () => {
 };
 
 export default LandingPage;
-
-
-
-
-
-
-
