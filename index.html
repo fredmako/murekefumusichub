@@ -3,23 +3,42 @@
   <head>
     <!-- Character Encoding & Viewport -->
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Theme before paint: prevents light-mode flash on dark preference -->
+    <script>
+      (function () {
+        try {
+          var MODE_KEY = "murekefu_theme_mode";
+          var mode = "light";
+          try {
+            var stored = window.localStorage.getItem(MODE_KEY);
+            if (stored === "dark" || stored === "light") mode = stored;
+            else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) mode = "dark";
+          } catch (e) {}
+          var root = document.documentElement;
+          root.classList.toggle("dark", mode === "dark");
+          root.style.colorScheme = mode;
+          root.style.backgroundColor = mode === "dark" ? "#0b1620" : "#ffffff";
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Primary Meta Tags -->
     <title>
-      Murekefu Music Hub - Professional Live Music, Choir & Ensembles
+      Murekefu Music Hub - Choral Music, Compositions &amp; Arrangements
     </title>
     <meta
       name="title"
-      content="Murekefu Music Hub - Professional Live Music, Choir & Ensembles"
+      content="Murekefu Music Hub - Choral Music, Compositions &amp; Arrangements"
     />
     <meta
       name="description"
-      content="Murekefu Music Hub delivers polished live music and choral performances for every occasion. Explore the choir, brass band, strings ensemble, saxophone and live band, plus a marketplace for choral arrangements and compositions."
+      content="Murekefu Music Hub is a choral music marketplace and music academy. Browse choral arrangements and compositions from Kenyan composers, preview them as MIDI, buy and download sheet music, and enrol in music classes."
     />
     <meta
       name="keywords"
-      content="choral music, live band, choir Kenya, brass band, strings ensemble, saxophone, event music, Kenya Music Festival, compositions, arrangements, music hub"
+      content="choral music, choral arrangements, choral compositions, choir, Kenya, music academy, sheet music, MIDI preview, composer, arrangers"
     />
     <meta name="author" content="Murekefu Music" />
     <meta name="robots" content="index, follow" />
@@ -28,44 +47,52 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://murekefumusichub.studio/" />
-    <meta property="og:title" content="Murekefu Music Hub - Professional Live Music, Choir & Ensembles" />
+    <meta
+      property="og:title"
+      content="Murekefu Music Hub - Choral Music, Compositions &amp; Arrangements"
+    />
     <meta
       property="og:description"
-      content="Murekefu Music Hub delivers polished live music and choral performances for every occasion. Explore the choir, brass band, strings ensemble, saxophone and live band, plus a marketplace for choral arrangements and compositions."
+      content="Browse choral arrangements and compositions, preview them, buy and download. Learn choral music with structured academy courses."
     />
-    <meta property="og:image" content="https://murekefumusichub.studio/assets/system-logo-cutout-BEqeFQzS.png" />
     <meta property="og:site_name" content="Murekefu Music Hub" />
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://murekefumusichub.studio/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://murekefumusichub.studio/" />
     <meta
-      property="twitter:title"
-      content="Murekefu Music Hub - Professional Live Music, Choir & Ensembles"
+      name="twitter:title"
+      content="Murekefu Music Hub - Choral Music, Compositions &amp; Arrangements"
     />
     <meta
-      property="twitter:description"
-      content="Murekefu Music Hub delivers polished live music and choral performances for every occasion. Explore the choir, brass band, strings ensemble, saxophone and live band, plus a marketplace for choral arrangements and compositions."
-    />
-    <meta
-      property="twitter:image"
-      content="https://murekefumusichub.studio/assets/system-logo-cutout-BEqeFQzS.png"
+      name="twitter:description"
+      content="Choral arrangements and compositions from Kenyan composers. Preview, buy, download. Learn choral music with Murekefu Music Hub."
     />
 
     <!-- Theme & Branding -->
-    <meta name="theme-color" content="#3b82f6" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1620" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
+      content="default"
     />
     <meta name="apple-mobile-web-app-title" content="Murekefu" />
 
     <!-- Canonical URL -->
     <link rel="canonical" href="https://murekefumusichub.studio/" />
 
-    <!-- Favicon (update path if needed) -->
+    <!-- Fonts: display serif for headings + workhorse sans for UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 

@@ -1,5 +1,10 @@
 @custom-variant dark (&:is(.dark *));
 
+/* ------------------------------------------------------------------
+   Murekefu Music Hub — design tokens
+   Light is the default. Brand green is derived from --primary so the
+   user preset overrides only accent colour, never the brand hue.
+   ------------------------------------------------------------------ */
 :root {
   --font-size: 16px;
   --app-icon-scale: 1;
@@ -13,138 +18,140 @@
   --dashboard-card-footer-x: 1rem;
   --dashboard-card-footer-top: 0.75rem;
   --dashboard-card-footer-bottom: 1rem;
-  --surface-card-background: color-mix(in oklab, var(--card) 95%, transparent);
-  --surface-card-border: color-mix(in oklab, var(--border) 92%, transparent);
-  --surface-card-shadow: 0 20px 40px -32px rgba(15, 23, 42, 0.28);
+  --surface-card-background: color-mix(in oklab, var(--card) 96%, transparent);
+  --surface-card-border: color-mix(in oklab, var(--border) 88%, transparent);
+  --surface-card-shadow: 0 18px 34px -28px rgba(20, 43, 59, 0.28);
   --surface-card-blur: blur(0px);
   --route-backdrop-image: none;
   --route-backdrop-image-size: cover;
   --route-backdrop-image-repeat: no-repeat;
   --route-backdrop-image-position: center;
-  --route-backdrop-overlay: linear-gradient(140deg, rgba(247, 252, 255, 0.58), rgba(242, 249, 255, 0.46), rgba(236, 245, 251, 0.56));
-  --route-backdrop-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(248, 251, 255, 0.2), rgba(244, 248, 252, 0.36));
-  --route-panel-overlay: linear-gradient(135deg, rgba(255, 255, 255, 0.44), rgba(248, 251, 255, 0.56), rgba(238, 246, 252, 0.34));
-  --route-panel-overlay-strong: linear-gradient(135deg, rgba(7, 56, 64, 0.76), rgba(9, 84, 96, 0.72), rgba(5, 150, 105, 0.64));
+  --route-backdrop-overlay: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(245, 247, 248, 0.35));
+  --route-backdrop-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(245, 247, 248, 0.55));
+  --route-panel-overlay: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(245, 247, 248, 0.55));
+  --route-panel-overlay-strong: linear-gradient(135deg, rgba(15, 94, 74, 0.9), rgba(22, 134, 106, 0.82));
+
   --background: #ffffff;
-  --foreground: #10243b;
+  --foreground: #142b3b;
   --card: #ffffff;
-  --card-foreground: #1f2937;
-  --popover: oklch(1 0 0);
-  --popover-foreground: #1f2937;
-  --primary: #059669;
-  --primary-foreground: #ecfdf5;
-  --secondary: #edf3ff;
-  --secondary-foreground: #143b66;
-  --muted: #eef4ff;
-  --muted-foreground: #5b6673;
-  --accent: #e5efff;
-  --accent-foreground: #17395f;
-  --destructive: #be123c;
+  --card-foreground: #142b3b;
+  --popover: #ffffff;
+  --popover-foreground: #142b3b;
+
+  /* Brand: green primary, warm amber premium accent */
+  --primary: #16866a;
+  --primary-foreground: #ffffff;
+  --primary-hover: #116f59;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+
+  --secondary: #f5f7f8;
+  --secondary-foreground: #142b3b;
+  --muted: #f5f7f8;
+  --muted-foreground: #5d6f80;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #d5e1f2;
-  --input: transparent;
+
+  --border: #e2e8f0;
+  --input: #e2e8f0;
   --input-background: #ffffff;
-  --switch-background: #cbced4;
-  --font-weight-medium: 600;
-  --font-weight-normal: 400;
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.9rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #030213;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --ring: #16866a;
+
+  --chart-1: #16866a;
+  --chart-2: #d9a441;
+  --chart-3: #0e6f8f;
+  --chart-4: #64748b;
+  --chart-5: #b9c7d1;
+
+  --radius: 0.85rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #142b3b;
+  --sidebar-primary: #16866a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5f5ef;
+  --sidebar-accent-foreground: #0e3f34;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #16866a;
 }
 
+/* Dark mode keeps the palette legible and the brand green readable. */
 .dark {
-  --background: #070f1d;
-  --foreground: #eef2ff;
-  --card: #0a182c;
-  --card-foreground: #e7edff;
-  --popover: #0b1a2f;
-  --popover-foreground: #eaf1ff;
-  --primary: #9867ff;
-  --primary-foreground: #f9f5ff;
-  --secondary: #132541;
-  --secondary-foreground: #dbe8ff;
-  --muted: #102137;
-  --muted-foreground: #9fb2d6;
-  --accent: #6d28d9;
-  --accent-foreground: #f3e8ff;
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: #2d446b;
-  --input: #172a47;
-  --ring: #b28aff;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --chart-1: #8b5cf6;
-  --chart-2: #38bdf8;
-  --chart-3: #60a5fa;
-  --chart-4: #a78bfa;
-  --chart-5: #34d399;
-  --sidebar: #0a1528;
-  --sidebar-foreground: #e8edff;
-  --sidebar-primary: #9867ff;
-  --sidebar-primary-foreground: #f9f5ff;
-  --sidebar-accent: #172845;
-  --sidebar-accent-foreground: #deebff;
-  --sidebar-border: #2d446b;
-  --sidebar-ring: #b28aff;
+  --background: #0b1620;
+  --foreground: #eaf1f7;
+  --card: #0f1b25;
+  --card-foreground: #eaf1f7;
+  --popover: #101e29;
+  --popover-foreground: #eaf1f7;
+  --primary: #4ade9b;
+  --primary-foreground: #04201a;
+  --primary-hover: #6ee6b1;
+  --secondary: #16232d;
+  --secondary-foreground: #eaf1f7;
+  --muted: #16232d;
+  --muted-foreground: #a3b6c4;
+  --accent: #12342b;
+  --accent-foreground: #d7f3e8;
+  --destructive: #ff6b5e;
+  --destructive-foreground: #2a0d0a;
+  --border: #22313c;
+  --input: #22313c;
+  --ring: #4ade9b;
+  --chart-1: #4ade9b;
+  --chart-2: #e0b55c;
+  --chart-3: #6bb9d6;
+  --chart-4: #a3b6c4;
+  --chart-5: #5b7183;
+  --sidebar: #0f1b25;
+  --sidebar-foreground: #eaf1f7;
+  --sidebar-primary: #4ade9b;
+  --sidebar-primary-foreground: #04201a;
+  --sidebar-accent: #12342b;
+  --sidebar-accent-foreground: #d7f3e8;
+  --sidebar-border: #22313c;
+  --sidebar-ring: #4ade9b;
 }
 
 :root.dark[data-dark-hue="plum"] {
-  --background: #070f1d;
-  --foreground: #eef2ff;
-  --card: #0a182c;
-  --card-foreground: #e7edff;
-  --popover: #0b1a2f;
-  --popover-foreground: #eaf1ff;
-  --secondary: #132541;
-  --secondary-foreground: #dbe8ff;
-  --muted: #102137;
-  --muted-foreground: #9fb2d6;
-  --border: #2d446b;
-  --input: #172a47;
-  --sidebar: #0a1528;
-  --sidebar-foreground: #e8edff;
-  --sidebar-accent: #172845;
-  --sidebar-accent-foreground: #deebff;
-  --sidebar-border: #2d446b;
-  --route-backdrop-overlay: linear-gradient(145deg, rgba(88, 63, 150, 0.22), rgba(19, 35, 65, 0.7), rgba(8, 16, 31, 0.84));
-  --route-backdrop-scrim: linear-gradient(180deg, rgba(8, 12, 24, 0.16), rgba(9, 17, 33, 0.32), rgba(7, 15, 29, 0.52));
-  --route-panel-overlay: linear-gradient(135deg, rgba(19, 31, 56, 0.86), rgba(11, 24, 44, 0.9), rgba(8, 17, 33, 0.82));
+  --background: #0b1620;
+  --foreground: #eaf1f7;
+  --card: #0f1b25;
+  --card-foreground: #eaf1f7;
+  --popover: #101e29;
+  --popover-foreground: #eaf1f7;
+  --secondary: #16232d;
+  --secondary-foreground: #eaf1f7;
+  --muted: #16232d;
+  --muted-foreground: #a3b6c4;
+  --border: #22313c;
+  --input: #22313c;
+  --sidebar: #0f1b25;
+  --sidebar-foreground: #eaf1f7;
+  --sidebar-accent: #12342b;
+  --sidebar-accent-foreground: #d7f3e8;
+  --sidebar-border: #22313c;
 }
 
 :root.dark[data-dark-hue="midnight"] {
-  --background: #06111b;
-  --foreground: #edf6ff;
-  --card: #0d1c2b;
-  --card-foreground: #e7f2ff;
-  --popover: #0d2031;
-  --popover-foreground: #edf6ff;
-  --secondary: #11293b;
-  --secondary-foreground: #d7ebff;
-  --muted: #0f2130;
-  --muted-foreground: #97b3ca;
-  --border: #23415b;
-  --input: #14283b;
-  --sidebar: #091621;
-  --sidebar-foreground: #e8f5ff;
-  --sidebar-accent: #12283b;
-  --sidebar-accent-foreground: #d7ebff;
-  --sidebar-border: #23415b;
-  --route-backdrop-overlay: linear-gradient(145deg, rgba(33, 84, 133, 0.2), rgba(11, 31, 49, 0.74), rgba(6, 17, 27, 0.88));
-  --route-backdrop-scrim: linear-gradient(180deg, rgba(6, 17, 27, 0.12), rgba(8, 21, 35, 0.3), rgba(6, 17, 27, 0.56));
-  --route-panel-overlay: linear-gradient(135deg, rgba(16, 37, 57, 0.86), rgba(10, 27, 42, 0.92), rgba(7, 18, 28, 0.84));
+  --background: #07141d;
+  --foreground: #e7f2fa;
+  --card: #0c1a24;
+  --card-foreground: #e7f2fa;
+  --popover: #0d1f2b;
+  --popover-foreground: #e7f2fa;
+  --secondary: #12242f;
+  --secondary-foreground: #e7f2fa;
+  --muted: #12242f;
+  --muted-foreground: #9fb4c4;
+  --border: #1d313e;
+  --input: #1d313e;
+  --sidebar: #0c1a24;
+  --sidebar-foreground: #e7f2fa;
+  --sidebar-accent: #123a31;
+  --sidebar-accent-foreground: #d8f2e6;
+  --sidebar-border: #1d313e;
 }
 
 :root.dark[data-dark-hue="graphite"] {
@@ -165,9 +172,6 @@
   --sidebar-accent: #20262d;
   --sidebar-accent-foreground: #e0e7ef;
   --sidebar-border: #36414d;
-  --route-backdrop-overlay: linear-gradient(145deg, rgba(95, 111, 129, 0.16), rgba(29, 35, 41, 0.74), rgba(17, 20, 24, 0.88));
-  --route-backdrop-scrim: linear-gradient(180deg, rgba(17, 20, 24, 0.12), rgba(21, 25, 30, 0.28), rgba(17, 20, 24, 0.56));
-  --route-panel-overlay: linear-gradient(135deg, rgba(34, 40, 47, 0.88), rgba(24, 29, 35, 0.92), rgba(17, 20, 24, 0.84));
 }
 
 :root.dark[data-dark-hue="forest-night"] {
@@ -188,9 +192,6 @@
   --sidebar-accent: #173026;
   --sidebar-accent-foreground: #d7f6e8;
   --sidebar-border: #27463b;
-  --route-backdrop-overlay: linear-gradient(145deg, rgba(31, 109, 74, 0.22), rgba(15, 39, 31, 0.74), rgba(8, 21, 17, 0.88));
-  --route-backdrop-scrim: linear-gradient(180deg, rgba(8, 21, 17, 0.12), rgba(10, 28, 22, 0.3), rgba(8, 21, 17, 0.56));
-  --route-panel-overlay: linear-gradient(135deg, rgba(18, 43, 34, 0.88), rgba(13, 34, 28, 0.92), rgba(8, 21, 17, 0.84));
 }
 
 :root.dark[data-dark-hue="ember"] {
@@ -211,94 +212,109 @@
   --sidebar-accent: #2e1f18;
   --sidebar-accent-foreground: #ffe3d7;
   --sidebar-border: #4d3426;
-  --route-backdrop-overlay: linear-gradient(145deg, rgba(176, 84, 26, 0.2), rgba(51, 30, 23, 0.74), rgba(22, 16, 12, 0.88));
-  --route-backdrop-scrim: linear-gradient(180deg, rgba(22, 16, 12, 0.12), rgba(28, 19, 14, 0.3), rgba(22, 16, 12, 0.56));
-  --route-panel-overlay: linear-gradient(135deg, rgba(42, 28, 21, 0.88), rgba(33, 23, 18, 0.92), rgba(22, 16, 12, 0.84));
 }
 
+/* The brand preset is the house green. Others remain available as accent
+   switches but never change the light-mode surfaces. */
 :root[data-theme="emerald"] {
-  --primary: #059669;
-  --primary-foreground: #ecfdf5;
-  --secondary: #e6f9f1;
-  --secondary-foreground: #0f3d34;
-  --accent: #ccfbf1;
-  --accent-foreground: #134e4a;
+  --primary: #16866a;
+  --primary-foreground: #ffffff;
+  --primary-hover: #116f59;
+  --secondary: #e5f5ef;
+  --secondary-foreground: #0e3f34;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+  --ring: #16866a;
 }
 
 :root.dark[data-theme="emerald"] {
-  --primary: #34d399;
-  --primary-foreground: #06281f;
-  --accent: #14b8a6;
-  --accent-foreground: #e6fffb;
-  --ring: #5eead4;
+  --primary: #4ade9b;
+  --primary-foreground: #04201a;
+  --secondary: #12342b;
+  --secondary-foreground: #d7f3e8;
+  --accent: #12342b;
+  --accent-foreground: #d7f3e8;
+  --ring: #4ade9b;
 }
 
 :root[data-theme="aurora"] {
-  --primary: #8b5cf6;
-  --primary-foreground: #faf5ff;
-  --secondary: #f5f3ff;
-  --secondary-foreground: #4c1d95;
-  --accent: #fce7f3;
-  --accent-foreground: #9d174d;
+  --primary: #16866a;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f5f1;
+  --secondary-foreground: #0e3f34;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+  --ring: #16866a;
 }
 
 :root.dark[data-theme="aurora"] {
-  --primary: #a78bfa;
-  --primary-foreground: #1e133d;
-  --accent: #ec4899;
-  --accent-foreground: #fff1f8;
-  --ring: #f472b6;
+  --primary: #4ade9b;
+  --primary-foreground: #04201a;
+  --secondary: #12342b;
+  --secondary-foreground: #d7f3e8;
+  --accent: #12342b;
+  --accent-foreground: #d7f3e8;
+  --ring: #4ade9b;
 }
 
 :root[data-theme="ocean"] {
-  --primary: #0284c7;
-  --primary-foreground: #effbff;
-  --secondary: #e0f2fe;
-  --secondary-foreground: #0c4a6e;
-  --accent: #cffafe;
-  --accent-foreground: #155e75;
+  --primary: #16866a;
+  --primary-foreground: #ffffff;
+  --secondary: #e5f5ef;
+  --secondary-foreground: #0e3f34;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+  --ring: #16866a;
 }
 
 :root.dark[data-theme="ocean"] {
-  --primary: #38bdf8;
-  --primary-foreground: #082435;
-  --accent: #06b6d4;
-  --accent-foreground: #ecfeff;
-  --ring: #67e8f9;
+  --primary: #4ade9b;
+  --primary-foreground: #04201a;
+  --secondary: #12342b;
+  --secondary-foreground: #d7f3e8;
+  --accent: #12342b;
+  --accent-foreground: #d7f3e8;
+  --ring: #4ade9b;
 }
 
 :root[data-theme="sunset"] {
-  --primary: #ea580c;
-  --primary-foreground: #fff7ed;
-  --secondary: #ffedd5;
-  --secondary-foreground: #9a3412;
-  --accent: #ffe4e6;
-  --accent-foreground: #be123c;
+  --primary: #16866a;
+  --primary-foreground: #ffffff;
+  --secondary: #e5f5ef;
+  --secondary-foreground: #0e3f34;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+  --ring: #16866a;
 }
 
 :root.dark[data-theme="sunset"] {
-  --primary: #fb923c;
-  --primary-foreground: #341709;
-  --accent: #f43f5e;
-  --accent-foreground: #fff1f2;
-  --ring: #fdba74;
+  --primary: #4ade9b;
+  --primary-foreground: #04201a;
+  --secondary: #12342b;
+  --secondary-foreground: #d7f3e8;
+  --accent: #12342b;
+  --accent-foreground: #d7f3e8;
+  --ring: #4ade9b;
 }
 
 :root[data-theme="forest"] {
-  --primary: #4d7c0f;
-  --primary-foreground: #f7fee7;
-  --secondary: #ecfccb;
-  --secondary-foreground: #365314;
-  --accent: #d9f99d;
-  --accent-foreground: #3f6212;
+  --primary: #16866a;
+  --primary-foreground: #ffffff;
+  --secondary: #e5f5ef;
+  --secondary-foreground: #0e3f34;
+  --accent: #e5f5ef;
+  --accent-foreground: #0e3f34;
+  --ring: #16866a;
 }
 
 :root.dark[data-theme="forest"] {
-  --primary: #84cc16;
-  --primary-foreground: #172409;
-  --accent: #65a30d;
-  --accent-foreground: #f7fee7;
-  --ring: #bef264;
+  --primary: #4ade9b;
+  --primary-foreground: #04201a;
+  --secondary: #12342b;
+  --secondary-foreground: #d7f3e8;
+  --accent: #12342b;
+  --accent-foreground: #d7f3e8;
+  --ring: #4ade9b;
 }
 
 :root[data-layout-density="compact"] {
@@ -855,6 +871,23 @@
   .section-copy {
     font-size: 0.95rem;
   }
+
+  /* Premium card surfaces must not overflow at 360px */
+  .mx-auto.w-full.max-w-7xl.px-4,
+  .mx-auto.w-full.max-w-6xl.px-4 {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
+  /* Horizontal scroll affordances for chip rows */
+  [data-h-scroll] {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  [data-h-scroll]::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {
@@ -873,5 +906,113 @@
 
   .section-copy {
     font-size: 0.9rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Murekefu Music Hub — brand accent tokens + premium surface helpers
+   ------------------------------------------------------------------ */
+:root {
+  --premium: #d9a441;
+  --premium-foreground: #3a2705;
+  --premium-soft: #f7ecd4;
+  --brand: #16866a;
+  --brand-soft: #e5f5ef;
+  --brand-strong: #116f59;
+
+  --grid-line: rgba(20, 43, 59, 0.055);
+  --hairline: color-mix(in oklab, var(--border) 100%, transparent);
+}
+
+.dark {
+  --premium: #e0b55c;
+  --premium-foreground: #241a06;
+  --premium-soft: #2a2211;
+  --brand: #4ade9b;
+  --brand-soft: #12342b;
+  --brand-strong: #6ee6b1;
+  --grid-line: rgba(234, 241, 247, 0.055);
+}
+
+/* Premium accent used for rating stars, badges and highlights */
+.text-premium {
+  color: var(--premium);
+}
+.bg-premium {
+  background-color: var(--premium);
+}
+.border-premium {
+  border-color: var(--premium);
+}
+
+/* ------------------------------------------------------------------
+   Type scale refinements: the base tokens already carry the ramp,
+   these give headings a consistent, measured rhythm.
+   ------------------------------------------------------------------ */
+@layer base {
+  body {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Consistent keyboard focus across every interactive element */
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Visible focus for mouse users stays suppressed by default */
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 32%, transparent);
+    border: 2px solid var(--background);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--muted-foreground) 48%, transparent);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion: kill decorative animation, keep layout stable
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

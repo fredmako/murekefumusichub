@@ -439,7 +439,23 @@ export const adminService = {
     }
   },
 
-  async admitEnrollment(enrollmentId: string) {
+    async approvePurchase(purchaseId: string) {
+    const result = await apiRequest<any>(`/admin/purchases/${purchaseId}/approve`, {
+      method: "POST",
+    });
+    toast.success("Purchase approved — songs unlocked for the buyer");
+    return result;
+  },
+
+  async rejectPurchase(purchaseId: string) {
+    const result = await apiRequest<any>(`/admin/purchases/${purchaseId}/reject`, {
+      method: "POST",
+    });
+    toast.success("Purchase rejected");
+    return result;
+  },
+
+async admitEnrollment(enrollmentId: string) {
     try {
       const result = await apiRequest<any>(
         `/admin/enrollments/${enrollmentId}/admit`,

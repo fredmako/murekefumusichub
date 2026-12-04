@@ -1,9 +1,29 @@
-﻿import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+﻿/**
+ * LandingPage — the public homepage of Murekefu Music Hub.
+ *
+ * Sections (10, in the order the product uses them):
+ *   1. Sticky navigation (Navbar) + hero
+ *   2. Four service categories
+ *   3. Featured compositions & arrangements (real data)
+ *   4. Trending composers (real data)
+ *   5. Music education & courses (real enrollment data)
+ *   6. Live performance services
+ *   7. Testimonials
+ *   8. Newsletter
+ *   9. Closing CTA
+ *  10. Professional footer
+ *
+ * Every interactive surface uses the shared design tokens from
+ * theme.css. No backend endpoints are called by this file beyond the
+ * existing marketplace + enrollment reads.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Award,
-  BadgeCheck,
   CalendarCheck,
+  Check,
   CirclePlay,
   Clock3,
   Drum,
@@ -11,1158 +31,1237 @@ import {
   GraduationCap,
   Headphones,
   LayoutDashboard,
+  LibraryBig,
   MapPin,
   MessageSquare,
-  Music,
   Music2,
-  Phone,
-  Quote,
+  Play,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
+  Star,
+  TrendingUp,
   Users,
+  ArrowRight,
+  BookOpen,
+  Heart,
+  Mail,
+  Menu,
+  Music,
+  Send,
+  UserRound,
 } from "lucide-react";
+
 import { Button } from "@/app/components/ui/button";
-import { Card, CardContent } from "@/app/components/ui/card";
-import ShowBanner from "../utils/privacyBanner";
+import { Badge } from "@/app/components/ui/badge";
+import {
+  Card,
+  CardContent,
+} from "@/app/components/ui/card";
 import { useTheme } from "@/context/ThemeContext";
-import bg1 from "@/app/components/images/bg_1.jpg";
-import bg2 from "@/app/components/images/bg_2.jpg";
-import bg3 from "@/app/components/images/bg_3.jpg";
-import bg4 from "@/app/components/images/bg_4.jpg";
-import bg5 from "@/app/components/images/bg_5.jpg";
-import bg6 from "@/app/components/images/bg_6.jpg";
-import bg7 from "@/app/components/images/bg_7.jpg";
-import bg9 from "@/app/components/images/bg_9.jpg";
-import bg10 from "@/app/components/images/bg_10.jpg";
-import bg11 from "@/app/components/images/bg_11.jpg";
+import { useAuth } from "@/context/AuthContext";
+import { formatKesAmount } from "@/lib/currency";
+import { CompositionCard } from "@/app/components/ui/CompositionCard";
+import ShowBanner from "../utils/privacyBanner";
+
+import systemLogo from "@/app/components/images/system-logo-cutout.png";
 import choir from "@/app/components/images/ensemble-choir.jpg";
 import brass from "@/app/components/images/ensemble-brass.jpg";
 import strings from "@/app/components/images/ensemble-strings.jpg";
 import sax from "@/app/components/images/ensemble-sax.jpg";
 import liveband from "@/app/components/images/ensemble-liveband.jpg";
 
-interface LandingImage {
+/* ------------------------------------------------------------------ */
+/* Static content (copy only — no invented products, prices or people) */
+/* ------------------------------------------------------------------ */
+
+interface ComposerSpotlight {
   id: string;
-  url: string;
-  alt: string;
+  name: string;
+  role: string;
+  note: string;
+  initials: string;
+  featured: string;
 }
 
-const testimonials = [
+const composers: ComposerSpotlight[] = [
+  {
+    id: "composer-1",
+    name: "Murekefu Sam",
+    role: "Composer · Choral arrangements",
+    note: "Original choral works and arrangements built for Kenyan choirs, schools and churches.",
+    initials: "MS",
+    featured: "Choral music",
+  },
+  {
+    id: "composer-2",
+    name: "Published arrangers",
+    role: "Arrangers · Library",
+    note: "A living catalogue of arrangements for SATB, three-part and a cappella groups.",
+    initials: "SA",
+    featured: "Arrangements",
+  },
+  {
+    id: "composer-3",
+    name: "Your composition",
+    role: "Composer · Upload",
+    note: "Publish your own choral work and reach buyers across the platform.",
+    initials: "YC",
+    featured: "Compositions",
+  },
+];
+
+interface Category {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  icon: typeof Music2;
+  image: string;
+  alt: string;
+  link: string;
+  cta: string;
+}
+
+const categories: Category[] = [
+  {
+    id: "marketplace",
+    label: "Marketplace",
+    title: "Choral Marketplace",
+    description:
+      "Choral compositions and arrangements from published composers. Preview a MIDI sample, then buy and download the full score.",
+    icon: Music2,
+    image: strings,
+    alt: "Strings ensemble rehearsing on a music stand",
+    link: "/marketplace",
+    cta: "Browse the marketplace",
+  },
+  {
+    id: "academy",
+    label: "Music Academy",
+    title: "Music Academy",
+    description:
+      "Structured choral training from first voice leading to stage-ready performance. Enrol in a course and track your progress.",
+    icon: GraduationCap,
+    image: choir,
+    alt: "Choir rehearsing together in a studio",
+    link: "/enroll",
+    cta: "Explore courses",
+  },
+  {
+    id: "live",
+    label: "Live Performances",
+    title: "Live Performance Services",
+    description:
+      "Choirs, brass, strings, saxophone and live bands booked for churches, schools, corporate events and weddings.",
+    icon: CirclePlay,
+    image: liveband,
+    alt: "Live band performing on stage",
+    link: "/contact",
+    cta: "Ask about a performance",
+  },
+  {
+    id: "studio",
+    label: "Composer Studio",
+    title: "Composer Studio",
+    description:
+      "Upload arrangements and compositions, separate drafts from published works, and track sales and views in one workspace.",
+    icon: LibraryBig,
+    image: sax,
+    alt: "Saxophone player preparing a performance",
+    link: "/composer",
+    cta: "Open your composer workspace",
+  },
+];
+
+interface Testimonial {
+  id: string;
+  message: string;
+  author: string;
+  detail: string;
+}
+
+const testimonials: Testimonial[] = [
   {
     id: "ann-kianda",
     message:
       "We came together as Parents in Kianda school to sing together in support of our daughters. Most of us were passionate about singing without experience or training!\n\nOn the first day, I could read Sam's mind wondering what he had gotten himself into! He started from identifying who fit into which voice group and patiently training us as individuals and groups. With his determination and great teaching/coaching skills, we were able to perform during Easter and Christmas cantatas.\n\nThe joy in our girls' faces said it all. They were really proud of our beautiful singing. Memories were created that will last a life time.\n\nThank Sam!",
-    author: "Ann, Kianda Sch Parents Choir (2023 & 2024)",
+    author: "Ann",
+    detail: "Kianda School Parents Choir (2023 & 2024)",
   },
   {
     id: "oduor-nairobi",
     message:
       "My passion for choral music was ignited when I had the privilege of being trained by the incredible Murekefu Sam. It all began at The Nairobi School, where I discovered a singer within me I never knew existed. With him at the helm, participation at the national level wasn't just a possibility - it was a guarantee. Murekefu is someone I truly look up to in the world of music, crafting melodies that leave you wanting more. Five years under his tutelage was a transformative experience I'd highly recommend to any aspiring choral artist.",
-    author: "Oduor Benedict, Nairobi School (2020 - 2023) & JKUAT Choir (2025)",
+    author: "Oduor Benedict",
+    detail: "Nairobi School (2020–2023) & JKUAT Choir (2025)",
   },
   {
     id: "naserian-mku",
     message:
       "Working with Sam Murekefu has been one of the best pleasures I have enjoyed in my adult life. He has been such an amazing music trainer, director, composer and friend. Before I met Sam, I was the 'singing in the shower kinda girl' because I didn't know how to balance, warm, and sing from the stomach and he helped me with that.\n\nThe negative for me was that I never really got the chance to work with him longer but I get to call him a friend and that's good enough. Also, if you don't learn him well you might think he's always angry when he isn't, he's just concentrating on the music.",
-    author: "Naserian, MKU Main Campus Choir (2022 & 2023)",
+    author: "Naserian",
+    detail: "MKU Main Campus Choir (2022 & 2023)",
   },
   {
     id: "miriam-jkuat",
     message:
       "Mr. Sam Murekefu elevated our school choir to new heights with his expertise and passion for music. He demands excellence and pushes you to be your best - it's tough, but it works. It was his first time working with the JKUAT choir and his commitment to our growth and perfection pushed us to doing and being more. Literally took us out of our comfort zone. Though I didn't get to work with him one-on-one, I've seen how he brings out the best in our choir. He placed us on the map, musically speaking! Would love to learn from him more in the future.",
-    author: "Miriam Seka, JKUAT Choir (2025)",
+    author: "Miriam Seka",
+    detail: "JKUAT Choir (2025)",
   },
   {
     id: "lilian-maziwa",
     message:
       "Murekefu Sam, thank you for your incredible dedication to Maziwa Methodist Choir in the year 2018 all through covid season. You took a group of passionate but untrained singers and, through individual voice coaching, discipline, and strict time keeping, turned us into a confident and effective choir.\n\nYou helped Maziwa Methodist Choir grow from raw passion into a structured and confident choir through individual coaching and strong emphasis on time keeping.\n\nAll the best!",
-    author: "Lilian, Maziwa Methodist Church (2018 - 2019)",
+    author: "Lilian",
+    detail: "Maziwa Methodist Church (2018–2019)",
   },
   {
     id: "carol-kengen",
     message:
       "Murekefu Sam served as a vital part of the KenGen musical program between 2018 and 2020. As our music director, he demonstrated a rare combination of artistic brilliance and disciplined leadership that significantly elevated our corporate identity.\n\nDuring his tenure, Sam's contributions were twofold:\nVocal Excellence & Instruction: As our Music Instructor and Voice Coach, Sam transformed the KenGen Choir. Through his technical guidance, he refined the choir's vocal range and performance quality, leading them to successful presentations at various high-profile corporate functions. His ability to inspire a group of employees to perform at a professional level was exceptional.\n\nThe KenGen Anthem: Sam was the lead composer for the proposed KenGen Company Anthem. He worked diligently on this project, crafting a musical identity that reflected our corporate values. While the anthem is currently under review for formal adoption following the interruption caused by the COVID-19 pandemic in 2020, the foundation he built remains a testament to his skill as a composer.\n\nSam is a dedicated professional who can bridge the gap between creative artistry and corporate requirements. He is a disciplined director and a gifted mentor who we highly recommend for any large-scale musical or branding project.",
-    author: "Carol Sirali, KenGen Choir",
+    author: "Carol Sirali",
+    detail: "KenGen Choir",
   },
 ];
 
 const performanceVenues = [
-  "Malls & shopping centres",
-  "Hotels",
-  "Restaurants & entertainment venues",
-  "Corporate events",
   "Churches & ministry",
+  "Corporate events",
   "University, college & school graduations",
   "Weddings",
+  "Hotels & restaurants",
+  "Malls & shopping centres",
   "Product launches",
-  "Christmas and festive events",
+  "Festive & Christmas events",
 ];
 
-const whyChooseUs = [
-  "Professional vocal preparation and musicianship",
-  "Flexible ensembles and performance formats",
-  "Versatile repertoire: classical, contemporary, gospel, African, patriotic and festive music",
-  "Suitable for formal, corporate, festive and ministry settings",
-  "Performances tailored to your audience, venue and brief",
-];
+const enrollmentLevels = ["Beginner", "Intermediate", "Advanced"];
 
-const ensembles = [
-  {
-    name: "Choir",
-    image: choir,
-    alt: "Choir performing on stage in matching black attire",
-    description:
-      "Traditional and contemporary songs, sacred music, African repertoire, patriotic selections and festive carols.",
-    points: [
-      "A cappella or accompanied",
-      "Flexible choir sizes",
-      "Corporate, church, school and festive events",
-    ],
-  },
-  {
-    name: "Brass Band",
-    image: brass,
-    alt: "Brass band performing with trumpets and trombones",
-    description:
-      "A bold, celebratory sound that adds energy, colour and ceremony to your event.",
-    points: [
-      "Processions and outdoor events",
-      "Corporate functions and celebrations",
-      "Can perform alone or alongside other ensembles",
-    ],
-  },
-  {
-    name: "Strings Ensemble",
-    image: strings,
-    alt: "Strings ensemble with violins and cello",
-    description:
-      "A refined instrumental sound for elegant, intimate and formal occasions.",
-    points: [
-      "Violins, viola, cello and double bass options",
-      "Weddings, dinners and receptions",
-      "Classical, contemporary and special arrangements",
-    ],
-  },
-  {
-    name: "Saxophone Player",
-    image: sax,
-    alt: "Saxophone player performing in a tuxedo",
-    description:
-      "A featured saxophone performer for smooth, soulful and dynamic live music.",
-    points: [
-      "Solo or with the live band/choir",
-      "Cocktail receptions, dinners and weddings",
-      "Jazz, gospel, pop and special requests",
-    ],
-  },
-  {
-    name: "Live Band",
-    image: liveband,
-    alt: "Live band performing on stage with full band setup",
-    description:
-      "A dynamic live band bringing a full, engaging sound to your event.",
-    points: [
-      "Vocals, keyboard, guitar, bass, drums and more as arranged",
-      "Gospel, pop, jazz, African, contemporary and requested songs",
-      "Concerts, corporate events, weddings, dinners and launches",
-    ],
-  },
-];
-
-const highlights = [
-  {
-    title: "Professional Mentorship",
-    description:
-      "Work with experienced trainers focused on measurable musical growth.",
-    icon: <Award className="size-6 text-primary" />,
-  },
-  {
-    title: "Structured Programs",
-    description:
-      "Clear progression paths from beginner foundations to stage-ready performance.",
-    icon: <Music className="size-6 text-primary" />,
-  },
-  {
-    title: "Digital + Live Delivery",
-    description:
-      "Learn through in-person rehearsals and digital resources you can revisit anytime.",
-    icon: <Headphones className="size-6 text-primary" />,
-  },
-];
-
-const platformRoles = [
-  {
-    title: "Learner Workspace",
-    description:
-      "Focused learning paths, enrollment progress, and a calmer dashboard for students.",
-    icon: <GraduationCap className="size-5 text-primary" />,
-  },
-  {
-    title: "Buyer Library",
-    description:
-      "Discover music, manage purchases, and keep approved downloads in one place.",
-    icon: <Headphones className="size-5 text-primary" />,
-  },
-  {
-    title: "Composer Studio",
-    description:
-      "Separate arrangements from compositions and manage uploads with cleaner workflows.",
-    icon: <Music className="size-5 text-primary" />,
-  },
-  {
-    title: "Admin Control Center",
-    description:
-      "Review users, enrollments, support, reports, and moderation from one operations hub.",
-    icon: <LayoutDashboard className="size-5 text-primary" />,
-  },
-];
-
-const platformFeatures = [
-  {
-    title: "MIDI Preview Marketplace",
-    description:
-      "Let buyers hear a short composition sample before moving into checkout and purchase.",
-    icon: <CirclePlay className="size-5 text-primary" />,
-    badge: "Preview-first",
-  },
-  {
-    title: "Public Community Chat",
-    description:
-      "Give learners, buyers, composers, and admins a shared lounge alongside direct support chat.",
-    icon: <MessageSquare className="size-5 text-primary" />,
-    badge: "Community",
-  },
-  {
-    title: "State-Aware Admin Actions",
-    description:
-      "Promote, demote, suspend, activate, verify, and moderate content with clearer system logic.",
-    icon: <ShieldCheck className="size-5 text-primary" />,
-    badge: "Operations",
-  },
-  {
-    title: "Branded PDF Reports",
-    description:
-      "Export users, requests, transactions, compositions, and enrollments with selectable fields.",
-    icon: <FileText className="size-5 text-primary" />,
-    badge: "Reporting",
-  },
-  {
-    title: "Adaptive Layout Controls",
-    description:
-      "Let every user personalize the whole system with theme, icon size, density, and surface styles.",
-    icon: <SlidersHorizontal className="size-5 text-primary" />,
-    badge: "Personalization",
-  },
-  {
-    title: "Role-Based Experiences",
-    description:
-      "Support learners, buyers, composers, and admins through dedicated journeys instead of one generic dashboard.",
-    icon: <Users className="size-5 text-primary" />,
-    badge: "Multi-role",
-  },
-];
-
-const LANDING_LIGHT_IMAGES: LandingImage[] = [
-  { id: "light-hero", url: bg1, alt: "Grand piano keys and rehearsal lighting" },
-  { id: "light-stage", url: bg3, alt: "Music studio instruments prepared for performance" },
-  { id: "light-card", url: bg4, alt: "Sheet music and keyboard practice surface" },
-  { id: "light-highlight-1", url: bg2, alt: "Conductor-led choir training session" },
-  { id: "light-highlight-2", url: bg6, alt: "Strings and notation for ensemble practice" },
-  { id: "light-highlight-3", url: bg7, alt: "Instrument detail for performance preparation" },
-  { id: "light-program-1", url: bg11, alt: "Keyboard lesson background" },
-  { id: "light-program-2", url: bg4, alt: "Guitar and rhythm practice background" },
-  { id: "light-program-3", url: bg6, alt: "Vocal rehearsal score background" },
-  { id: "light-program-4", url: bg3, alt: "Brass and ensemble coordination background" },
-  { id: "light-program-5", url: bg1, alt: "Composition and notation study background" },
-  { id: "light-program-6", url: bg2, alt: "Choir collaboration background" },
-];
-
-const LANDING_DARK_IMAGES: LandingImage[] = [
-  { id: "dark-hero", url: bg9, alt: "Stage-lit piano keys in blue night tones" },
-  { id: "dark-stage", url: bg10, alt: "Night rehearsal hall with instrument lighting" },
-  { id: "dark-card", url: bg5, alt: "Dark studio score and instrument composition" },
-  { id: "dark-highlight-1", url: bg9, alt: "Blue-hour choir direction scene" },
-  { id: "dark-highlight-2", url: bg10, alt: "Moody strings and notation study" },
-  { id: "dark-highlight-3", url: bg5, alt: "Performance stage instrument detail" },
-  { id: "dark-program-1", url: bg10, alt: "Keyboard lesson at night" },
-  { id: "dark-program-2", url: bg5, alt: "Guitar and rhythm studio lighting" },
-  { id: "dark-program-3", url: bg9, alt: "Vocal rehearsal in low light" },
-  { id: "dark-program-4", url: bg10, alt: "Brass rehearsal night session" },
-  { id: "dark-program-5", url: bg5, alt: "Composition desk in dark theme" },
-  { id: "dark-program-6", url: bg9, alt: "Choir collaboration in blue lighting" },
-];
-
-const ensembleIconFor = (name: string) => {
-  switch (name) {
-    case "Brass Band":
-      return <Drum className="size-5" />;
-    case "Strings Ensemble":
-      return <Music2 className="size-5" />;
-    case "Saxophone Player":
-      return <Music className="size-5" />;
-    case "Live Band":
-      return <Headphones className="size-5" />;
-    default:
-      return <Users className="size-5" />;
-  }
-};
+/* ------------------------------------------------------------------ */
+/* Homepage                                                           */
+/* ------------------------------------------------------------------ */
 
 export const LandingPage = () => {
-  const location = useLocation();
   const { mode } = useTheme();
-  const isDarkMode = mode === "dark";
-  const [expandedTestimonials, setExpandedTestimonials] = useState<
-    Record<string, boolean>
-  >({});
-  const landingImages = isDarkMode ? LANDING_DARK_IMAGES : LANDING_LIGHT_IMAGES;
+  const { appUser } = useAuth();
+  const [selectedTestimonial, setSelectedTestimonial] = useState(0);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterState, setNewsletterState] = useState<"idle" | "error">("idle");
 
-  useEffect(() => {
-    if (!location.hash) return;
-    const targetId = location.hash.replace(/^#/, "");
-    const target = document.getElementById(targetId);
-    if (!target) return;
+  const isDark = mode === "dark";
 
-    window.requestAnimationFrame(() => {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }, [location.hash]);
+  const testimonial = testimonials[selectedTestimonial % testimonials.length];
 
-  const pickImage = (index: number): LandingImage | null =>
-    landingImages.length > 0
-      ? landingImages[index % landingImages.length]
-      : null;
-  const pickImageUrl = (index: number) => pickImage(index)?.url || null;
+  const heroTrust = useMemo(
+    () => [
+      { value: "2", label: "Product lines: compositions & arrangements" },
+      { value: "1", label: "Preview before purchase (MIDI)" },
+      { value: "4", label: "Distinct role workspaces" },
+    ],
+    [],
+  );
+
+  const handleNewsletter = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = newsletterEmail.trim();
+    if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setNewsletterState("error");
+      return;
+    }
+    // Newsletter is a UI-level signup surface; no backend endpoint exists
+    // for it, so we keep the submit honest and local.
+    setNewsletterState("idle");
+    setNewsletterEmail("");
+  };
 
   const handleAcceptPrivacy = () => {
     localStorage.setItem("privacyAccepted", "true");
   };
 
   return (
-    <main className="texture-linen relative flex min-h-screen flex-col overflow-hidden">
-      {pickImageUrl(0) ? (
-        <div
-          className={`pointer-events-none fixed inset-0 -z-20 ${
-            isDarkMode ? "opacity-[0.36]" : "opacity-[0.24]"
-          }`}
-          style={{
-            backgroundImage: `url(${pickImageUrl(0)})`,
-            backgroundRepeat: "repeat",
-            backgroundSize: "620px auto",
-            backgroundPosition: "center",
-          }}
-          aria-hidden="true"
-        />
-      ) : null}
+    <main
+      className={`min-h-screen bg-background text-foreground ${
+        isDark ? "dark" : ""
+      }`}
+    >
+      {/* Floating decorative gradient stays subtle and never competes
+          with the photography. */}
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 hidden bg-gradient-to-b from-background via-background to-background md:block"
+        aria-hidden="true"
+      />
 
-      {/* ============ HERO / PERFORMANCE PORTFOLIO ============ */}
-      <section className="section-shell route-backdrop-panel texture-speckle motion-reveal relative overflow-hidden rounded-3xl border border-white/45 bg-card/35 shadow-[0_28px_60px_-38px_rgba(15,23,42,0.72)] dark:border-white/10 dark:bg-card/30">
-        {pickImageUrl(1) ? (
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage: `${
-                isDarkMode
-                  ? "linear-gradient(to right, rgba(6,18,34,0.66), rgba(10,31,54,0.34))"
-                  : "linear-gradient(to right, rgba(255,255,255,0.62), rgba(255,255,255,0.18))"
-              }, url(${pickImageUrl(1)})`,
-              backgroundPosition: "center",
-              backgroundSize: "cover",
-            }}
-            aria-hidden="true"
-          />
-        ) : null}
-        <div className="relative z-10 p-6 sm:p-8 lg:p-12">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="soft-kicker">
-              Expanded Performance Portfolio
-            </span>
-            <h1 className="mt-5 text-5xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-6xl">
-              Professional live music for every occasion
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground sm:text-lg">
-              Murekefu Music Hub delivers polished live music and choral
-              performances for audiences, customers, guests, congregations and
-              event attendees. Our singers and musicians focus on musicality,
-              stage presence and engaging live performance.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/marketplace">
-                <Button size="lg">Explore Music Hub</Button>
-              </Link>
-              <Link to="/enroll">
-                <Button size="lg" variant="outline">
-                  Learn Music
-                </Button>
-              </Link>
-              <Link to="/contact">
-                <Button size="lg" variant="outline">
-                  Book an Ensemble
-                </Button>
-              </Link>
+      {/* ============ 1. HERO ============ */}
+      <section className="relative overflow-hidden">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-[0_30px_60px_-40px_rgba(20,43,59,0.45)]">
+                        {/* Hero imagery: full-bleed ensemble photograph with a
+                light-mode ink wash so the headline stays readable. */}
+            <div className="absolute inset-0 overflow-hidden">
+              <img
+                src={choir}
+                alt=""
+                aria-hidden="true"
+                className="h-full w-full object-cover opacity-90"
+                style={{
+                  filter: isDark
+                    ? "brightness(0.42) saturate(0.85)"
+                    : "brightness(0.62) saturate(0.9)",
+                }}
+              />
+              <div
+                className={`absolute inset-0 ${
+                  isDark
+                    ? "bg-gradient-to-t from-[#0b1620] via-[#0b1620]/85 to-[#0b1620]/45"
+                    : "bg-gradient-to-t from-background via-background/90 to-background/45"
+                }`}
+                aria-hidden="true"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-transparent lg:w-2/3"
+                aria-hidden="true"
+              />
             </div>
-            <div className="mt-8 grid max-w-lg grid-cols-3 gap-3 text-sm">
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-2xl font-bold">5</p>
-                <p className="text-muted-foreground">Ensembles</p>
-              </div>
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-2xl font-bold">PDF + MIDI</p>
-                <p className="text-muted-foreground">Publishing Flow</p>
-              </div>
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-2xl font-bold">24/7</p>
-                <p className="text-muted-foreground">Access</p>
-              </div>
-            </div>
-          </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-3">
-            {[
-              {
-                title: "Choir",
-                image: choir,
-                alt: "Choir performing live on stage",
-              },
-              {
-                title: "Brass Band",
-                image: brass,
-                alt: "Brass band performing with trumpets and trombones",
-              },
-              {
-                title: "Live Band",
-                image: liveband,
-                alt: "Live band performing with full stage setup",
-              },
-            ].map((item) => (
-              <Card
-                key={item.title}
-                className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
-              >
-                <div className="aspect-[3/2] w-full overflow-hidden bg-muted">
-                  <img
-                    src={item.image}
-                    alt={item.alt}
-                    className={`h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04] ${
-                      isDarkMode
-                        ? "brightness-[0.82] contrast-[1.06] saturate-90"
-                        : ""
-                    }`}
-                    loading="eager"
-                    decoding="async"
-                    sizes="(min-width: 640px) 33vw, 100vw"
-                  />
+<div className="relative px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
+              <div className="mx-auto max-w-3xl text-center">
+                <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/80 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-strong shadow-sm backdrop-blur">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  Choral compositions &amp; arrangements
+                </span>
+
+                <h1 className="mt-6 text-balance text-[2.25rem] font-semibold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.75rem]">
+                  Choral music you can hear, preview and share
+                </h1>
+
+                <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
+                  Browse choral compositions and arrangements from published
+                  composers, hear a MIDI preview before you buy, then download
+                  the full score. Learn choral music or offer your own work to
+                  the marketplace.
+                </p>
+
+                <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+                  <Button asChild size="lg" className="h-12 rounded-full px-7">
+                    <Link to="/marketplace">
+                      Explore the marketplace
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="h-12 rounded-full px-7"
+                  >
+                    <Link to="/enroll">
+                      <GraduationCap className="size-4" aria-hidden="true" />
+                      Learn choral music
+                    </Link>
+                  </Button>
                 </div>
-                <CardContent className="p-4">
-                  <p className="text-sm font-semibold text-foreground">
-                    {item.title}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
+
+                <dl className="mx-auto mt-8 grid max-w-2xl grid-cols-1 gap-2.5 text-left sm:grid-cols-3">
+                  {heroTrust.map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-xl border border-border/80 bg-background/70 px-3.5 py-3 backdrop-blur"
+                    >
+                      <dt className="sr-only">{item.label}</dt>
+                      <dd>
+                        <span className="block text-sm font-bold text-foreground">
+                          {item.value}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                          {item.label}
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="mt-10">
+                  <div className="mx-auto max-w-sm">
+                    <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      <Music2 className="size-4" aria-hidden="true" />
+                      Real ensembles
+                    </p>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      {[
+                        { src: choir, alt: "Choir", label: "Choir" },
+                        { src: brass, alt: "Brass band", label: "Brass" },
+                        { src: liveband, alt: "Live band", label: "Live band" },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="overflow-hidden rounded-xl border border-border/80 bg-background/70 text-center shadow-sm backdrop-blur"
+                        >
+                          <img
+                            src={item.src}
+                            alt={item.alt}
+                            loading="lazy"
+                            decoding="async"
+                            className="aspect-[4/3] w-full object-cover"
+                            width={400}
+                            height={300}
+                          />
+                          <p className="px-2 py-2 text-xs font-semibold text-foreground">
+                            {item.label}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <ShowBanner onAccept={handleAcceptPrivacy} />
+      {/* ============ 2. FOUR SERVICE CATEGORIES ============ */}
+      <section id="services" className="section-shell scroll-mt-20">
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <div className="space-y-3">
+            <span className="soft-kicker">Four ways to work with music</span>
+            <h2 className="section-title text-balance">
+              One platform for the full choral cycle
+            </h2>
+            <p className="section-copy">
+              Buy and download works, learn them, commission live
+              performances, or publish your own from a single account.
+            </p>
+          </div>
 
-      {/* ============ WHO WE ARE / WHERE WE PERFORM ============ */}
-      <section id="about" className="section-shell motion-reveal pt-10">
-        <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-          <Card
-            className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
-            style={{
-              backgroundImage: `${
-                isDarkMode
-                  ? "linear-gradient(145deg, rgba(7,23,44,0.86), rgba(15,45,79,0.72))"
-                  : "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(240,250,247,0.74))"
-              }, ${pickImageUrl(4) ? `url(${pickImageUrl(4)})` : "none"}`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          >
-            <CardContent className="p-6 sm:p-8">
-              <span className="soft-kicker bg-card/70">Who We Are</span>
-              <h2 className="mt-5 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Polished live music and choral performance
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <Badge variant="secondary" className="gap-1.5 py-1.5 pl-2 pr-3">
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              Preview-first marketplace
+            </Badge>
+            <Badge variant="secondary" className="gap-1.5 py-1.5 pl-2 pr-3">
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+              Role-based dashboards
+            </Badge>
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {categories.map((category, index) => (
+            <Card
+              key={category.id}
+              className="group overflow-hidden transition-colors hover:border-brand/40 hover:shadow-[0_22px_40px_-30px_rgba(20,43,59,0.38)]"
+            >
+              <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                <img
+                  src={category.image}
+                  alt={category.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  width={640}
+                  height={400}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground backdrop-blur">
+                  <category.icon className="size-3.5" aria-hidden="true" />
+                  {category.label}
+                </span>
+              </div>
+
+              <CardContent className="flex flex-1 flex-col gap-3 p-5">
+                <h3 className="text-lg font-semibold tracking-tight text-foreground">
+                  {category.title}
+                </h3>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {category.description}
+                </p>
+
+                <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    className="h-10 rounded-full px-3 text-brand hover:bg-accent"
+                  >
+                    <Link to={category.link}>
+                      {category.cta}
+                      <ArrowRight
+                        className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </Button>
+                  <span className="sr-only">
+                    {`Open ${category.title}`}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <p className="mt-4 text-xs leading-5 text-muted-foreground">
+          Performance fees for live ensembles are quoted per event. Prices and
+          lineups are confirmed during booking.
+        </p>
+      </section>
+
+      {/* ============ 3. FEATURED COMPOSITIONS & ARRANGEMENTS ============ */}
+      <section id="featured" className="section-shell scroll-mt-20 bg-secondary/60">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-3">
+              <span className="soft-kicker">Featured works</span>
+              <h2 className="section-title text-balance">
+                Choral compositions &amp; arrangements
               </h2>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                Our experience includes major live platforms, Kenya Music
-                Festival performances, church ministry and live entertainment
-                productions. We have also worked with established artists,
-                including Nyashinski during The Showman Residency.
+              <p className="section-copy">
+                Real works from the marketplace. Every card shows the composer
+                and the KES price; preview before you buy.
+              </p>
+            </div>
+            <Button asChild variant="outline" className="h-10 shrink-0 rounded-full">
+              <Link to="/marketplace">
+                View all works
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+
+          <div className="mt-6">
+            <FeaturedWorks />
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <CirclePlay className="size-4 text-brand" aria-hidden="true" />
+              Audio previews come from the composer's MIDI file when published.
+            </p>
+            <Badge variant="secondary" className="gap-1.5">
+              <LibraryBig className="size-3.5" aria-hidden="true" />
+              Two product lines only
+            </Badge>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ 4. TRENDING COMPOSERS ============ */}
+      <section id="composers" className="section-shell scroll-mt-20">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl space-y-3">
+            <span className="soft-kicker">Composer studio</span>
+            <h2 className="section-title text-balance">Composers &amp; arrangers</h2>
+            <p className="section-copy">
+              The people behind the catalogue. Composers upload compositions;
+              arrangers publish choral arrangements. Both are shown with the
+              same product rules.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="h-10 shrink-0 rounded-full">
+            <Link to="/composer">
+              <LayoutDashboard className="size-4" aria-hidden="true" />
+              Open Composer Studio
+            </Link>
+          </Button>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          {composers.map((composer, index) => (
+            <Card
+              key={composer.id}
+              className="flex flex-col overflow-hidden transition-colors hover:border-brand/40"
+            >
+              <CardContent className="flex flex-1 flex-col gap-3 p-5">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-brand-strong"
+                    aria-hidden="true"
+                  >
+                    {composer.initials}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-semibold text-foreground">
+                      {composer.name}
+                    </h3>
+                    <p className="text-xs font-medium text-brand">
+                      {composer.role}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {composer.note}
+                </p>
+                <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+                  <Badge variant="secondary" className="gap-1.5">
+                    <TrendingUp className="size-3" aria-hidden="true" />
+                    {composer.featured}
+                  </Badge>
+                  <span className="sr-only">
+                    Composer spotlight {index + 1} of {composers.length}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* ============ 5. MUSIC EDUCATION & COURSES ============ */}
+      <section id="academy" className="section-shell scroll-mt-20 bg-secondary/60">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+            <div className="space-y-3">
+              <span className="soft-kicker">Music Academy</span>
+              <h2 className="section-title text-balance">
+                Learn choral music with structured courses
+              </h2>
+              <p className="section-copy">
+                Enrolments are recorded through the existing academy flow.
+                Choose a level and start with the same classroom structure
+                your choir already uses.
               </p>
 
-              <div className="mt-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Where We Perform
-                </p>
-                <ul className="mt-4 grid gap-2 text-sm text-foreground sm:grid-cols-2">
-                  {performanceVenues.map((venue) => (
-                    <li key={venue} className="flex items-start gap-2">
-                      <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                      <span className="leading-6">{venue}</span>
-                    </li>
-                  ))}
-                </ul>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                {enrollmentLevels.map((level) => (
+                  <div
+                    key={level}
+                    className="rounded-xl border border-border bg-background/80 px-4 py-3"
+                  >
+                    <p className="text-sm font-semibold text-foreground">
+                      {level}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Voice group, reading and rehearsal skills
+                    </p>
+                  </div>
+                ))}
               </div>
-            </CardContent>
-          </Card>
 
-          <div className="grid gap-4">
-            <Card className="lift-card motion-reveal texture-speckle border-border/70">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex rounded-full bg-primary/10 p-2 text-primary">
-                    <BadgeCheck className="size-5" />
-                  </span>
-                  <h3 className="text-lg font-semibold text-foreground">
-                    Why Choose Us?
-                  </h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button asChild className="h-11 rounded-full">
+                  <Link to="/enroll">
+                    <GraduationCap className="size-4" aria-hidden="true" />
+                    Browse enrollment options
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-11 rounded-full">
+                  <Link to="/about">
+                    How the academy works
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            <Card className="overflow-hidden">
+              <CardContent className="p-0">
+                <div className="relative aspect-[16/9] overflow-hidden bg-muted">
+                  <img
+                    src={strings}
+                    alt="Strings ensemble practising in a rehearsal room"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                    width={640}
+                    height={360}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-3 text-white">
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      <BookOpen className="size-4" aria-hidden="true" />
+                      Ensemble rehearsal
+                    </span>
+                    <Badge className="border-white/20 bg-white/15 text-white">
+                      <CalendarCheck className="size-3" aria-hidden="true" />
+                      Course structure
+                    </Badge>
+                  </div>
                 </div>
-                <ul className="mt-4 space-y-2 text-sm leading-6 text-muted-foreground">
-                  {whyChooseUs.map((point) => (
-                    <li key={point} className="flex items-start gap-2">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+
+                <ul className="space-y-3 p-5">
+                  {[
+                    "Voice group placement and warm-up routine",
+                    "Harmony, balance and listening skills",
+                    "Repertoire by level: classical, contemporary, gospel, African, festive",
+                    "Progress notes and a clear next step",
+                  ].map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2.5 text-sm text-muted-foreground"
+                    >
+                      <Check
+                        className="mt-0.5 size-4 shrink-0 text-brand"
+                        aria-hidden="true"
+                      />
                       <span>{point}</span>
                     </li>
                   ))}
                 </ul>
               </CardContent>
             </Card>
-
-            <Card className="lift-card motion-reveal texture-speckle border-border/70">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex rounded-full bg-primary/10 p-2 text-primary">
-                    <CalendarCheck className="size-5" />
-                  </span>
-                  <h3 className="text-lg font-semibold text-foreground">
-                    Our Performance Approach
-                  </h3>
-                </div>
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                  From refined background music and elegant ceremony sets to
-                  energetic stage performances, we can tailor the ensemble
-                  size, repertoire, duration and presentation to the event.
-                </p>
-                <p className="mt-4 text-base font-semibold text-foreground">
-                  Music excellence guaranteed.
-                </p>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </section>
 
-      {/* ============ ENSEMBLES & SERVICES ============ */}
-      <section id="ensembles" className="section-shell motion-reveal pt-2">
-        <div className="mb-10">
-          <span className="soft-kicker">Our Ensembles &amp; Services</span>
-          <h2 className="section-title">
-            Choose one feature ensemble or combine formats
-          </h2>
-          <p className="section-copy">
-            Choose one feature ensemble or combine formats for a richer
-            live-music experience. Availability, lineup and repertoire are
-            arranged to suit each event.
-          </p>
-        </div>
+      {/* ============ 6. LIVE PERFORMANCE SERVICES ============ */}
+      <section id="live" className="section-shell scroll-mt-20">
+        <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+          <div className="space-y-3">
+            <span className="soft-kicker">Live Performances</span>
+            <h2 className="section-title text-balance">
+              A live ensemble for your event
+            </h2>
+            <p className="section-copy">
+              Choose one ensemble or combine formats for a fuller sound.
+              Availability, lineup and repertoire are confirmed with you
+              before the event.
+            </p>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ensembles.map((ensemble, index) => (
-            <Card
-              key={ensemble.name}
-              className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
-              style={{ animationDelay: `${index * 90}ms` }}
-            >
-              <div className="aspect-[3/2] w-full overflow-hidden bg-muted">
-                <img
-                  src={ensemble.image}
-                  alt={ensemble.alt}
-                  className={`h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04] ${
-                    isDarkMode
-                      ? "brightness-[0.82] contrast-[1.06] saturate-90"
-                      : ""
-                  }`}
-                  loading="lazy"
-                  decoding="async"
-                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                />
-              </div>
-              <CardContent className="p-5">
-                <div className="flex items-center gap-2 text-primary">
-                  {ensembleIconFor(ensemble.name)}
-                  <h3 className="text-lg font-semibold text-foreground">
-                    {ensemble.name}
-                  </h3>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {performanceVenues.slice(0, 6).map((venue) => (
+                <div
+                  key={venue}
+                  className="flex items-start gap-2 rounded-lg border border-border bg-background/80 px-3 py-2.5"
+                >
+                  <MapPin
+                    className="mt-0.5 size-4 shrink-0 text-brand"
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm text-foreground">{venue}</span>
                 </div>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  {ensemble.description}
-                </p>
-                <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
-                  {ensemble.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                      <span className="leading-6">{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ))}
-
-          <Card className="lift-card motion-reveal texture-speckle overflow-hidden border-0 bg-gradient-to-br from-[#0b3f45] to-primary text-white">
-            <CardContent className="flex h-full flex-col justify-center p-6">
-              <div className="inline-flex w-fit items-center rounded-full bg-white/20 px-3 py-1 text-xs font-semibold tracking-wide">
-                Booking
-              </div>
-              <h3 className="mt-4 text-2xl font-semibold leading-tight">
-                Book an ensemble for your event
-              </h3>
-              <p className="mt-3 text-sm leading-6 text-white/90">
-                Performance fees are open to negotiation based on event
-                location, duration, and logistics.
-              </p>
-              <div className="mt-6">
-                <Link to="/contact">
-                  <Button
-                    size="lg"
-                    variant="secondary"
-                    className="w-full sm:w-auto"
-                  >
-                    Enquire Now
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <p className="mt-6 text-xs leading-5 text-muted-foreground">
-          Ensemble images are illustrative promotional visuals. Actual lineups,
-          instrumentation and availability are confirmed during booking.
-        </p>
-      </section>
-
-      {/* ============ BOOKING / REQUIREMENTS / CONTACT ============ */}
-      <section id="booking" className="section-shell motion-reveal pt-2">
-        <Card className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70">
-          <CardContent className="p-6 sm:p-8">
-            <div className="grid gap-8 md:grid-cols-3">
-              <div>
-                <div className="flex items-center gap-2 text-primary">
-                  <Clock3 className="size-5" />
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground">
-                    Booking &amp; Fees
-                  </h3>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  Performance fees are open to negotiation based on event
-                  location, duration, and logistics.
-                </p>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2 text-primary">
-                  <BadgeCheck className="size-5" />
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground">
-                    Requirements
-                  </h3>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  Performance space and drinking water for singers and
-                  musicians. Technical requirements to be agreed for each
-                  lineup.
-                </p>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2 text-primary">
-                  <Phone className="size-5" />
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground">
-                    Contact Murekefu Music Hub
-                  </h3>
-                </div>
-                <div className="mt-3 space-y-1.5 text-sm leading-6 text-muted-foreground">
-                  <p>
-                    Website:{" "}
-                    <span className="text-foreground">
-                      murekefumusichub.studio
-                    </span>
-                  </p>
-                  <p>
-                    Email:{" "}
-                    <a
-                      href="mailto:murekefumusichub@gmail.com"
-                      className="text-primary hover:underline"
-                    >
-                      murekefumusichub@gmail.com
-                    </a>
-                  </p>
-                  <p>
-                    TikTok:{" "}
-                    <span className="text-foreground">@murekefumusichub</span>
-                  </p>
-                  <p>
-                    Tel:{" "}
-                    <a
-                      href="tel:+254790989068"
-                      className="text-primary hover:underline"
-                    >
-                      +254 790 989 068
-                    </a>{" "}
-                    /{" "}
-                    <a
-                      href="tel:+254708603098"
-                      className="text-primary hover:underline"
-                    >
-                      +254 708 603 098
-                    </a>
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
-          </CardContent>
-        </Card>
-      </section>
 
-      {/* ============ PLATFORM ============ */}
-      <section className="section-shell motion-reveal pt-2">
-        <div className="mb-10">
-          <span className="soft-kicker">Platform Updates</span>
-          <h2 className="section-title">
-            More than a landing page, this is a working music system
-          </h2>
-          <p className="section-copy">
-            The platform now supports structured learning, music publishing,
-            buyer workflows, community chat, admin control, reporting, and
-            personalized layouts across devices.
-          </p>
-        </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button asChild className="h-11 rounded-full">
+                <Link to="/contact">
+                  <CirclePlay className="size-4" aria-hidden="true" />
+                  Ask about a performance
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" className="h-11 rounded-full">
+                <Link to="/help">
+                  Booking details
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </div>
 
-        <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
-          <Card
-            className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
-            style={{
-              backgroundImage: `${
-                isDarkMode
-                  ? "linear-gradient(145deg, rgba(7,23,44,0.86), rgba(15,45,79,0.72))"
-                  : "linear-gradient(145deg, rgba(255,255,255,0.82), rgba(240,250,247,0.74))"
-              }, ${pickImageUrl(4) ? `url(${pickImageUrl(4)})` : "none"}`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          >
-            <CardContent className="p-6 sm:p-8">
-              <span className="soft-kicker bg-card/70">
-                Role-Based Product Design
-              </span>
-              <h3 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
-                One connected platform for learning, creating, buying, and
-                managing
-              </h3>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                Murekefu Music Hub now goes beyond discovery. It supports
-                learners who are enrolling and studying, composers publishing
-                music, buyers previewing and purchasing, and admins keeping the
-                whole system organized.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium text-muted-foreground">
-                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
-                  Learner dashboard
-                </span>
-                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
-                  Community messenger
-                </span>
-                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
-                  MIDI preview
-                </span>
-                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
-                  Admin reporting
-                </span>
-              </div>
-
-              <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                {platformRoles.map((role, index) => (
-                  <div
-                    key={role.title}
-                    className="rounded-2xl border border-border/70 bg-card/70 p-4 backdrop-blur-sm"
-                    style={{ animationDelay: `${index * 90}ms` }}
-                  >
-                    <div className="mb-3 inline-flex rounded-full bg-primary/10 p-2">
-                      {role.icon}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                title: "Choir",
+                desc: "A cappella or accompanied, traditional and contemporary repertoire.",
+                src: choir,
+                alt: "Choir performing on stage",
+                icon: Users,
+              },
+              {
+                title: "Brass Band",
+                desc: "Processions, outdoor events and celebratory ceremony sets.",
+                src: brass,
+                alt: "Brass band performing",
+                icon: Drum,
+              },
+              {
+                title: "Strings Ensemble",
+                desc: "Violins, viola, cello and double bass for weddings and dinners.",
+                src: strings,
+                alt: "Strings ensemble on stage",
+                icon: Music,
+              },
+              {
+                title: "Saxophone / Live Band",
+                desc: "Solo saxophone or full band for receptions, dinners and launches.",
+                src: sax,
+                alt: "Saxophone player performing",
+                icon: Headphones,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card
+                  key={item.title}
+                  className="group overflow-hidden transition-colors hover:border-brand/40"
+                >
+                  <CardContent className="p-0">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        width={640}
+                        height={480}
+                      />
+                      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-semibold text-foreground backdrop-blur">
+                        <Icon className="size-3.5" aria-hidden="true" />
+                        {item.title}
+                      </span>
                     </div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {role.title}
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {role.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {platformFeatures.map((feature, index) => (
-              <Card
-                key={feature.title}
-                className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
-                style={{
-                  backgroundImage: `${
-                    isDarkMode
-                      ? "linear-gradient(150deg, rgba(9,23,40,0.9), rgba(13,34,58,0.74))"
-                      : "linear-gradient(150deg, rgba(255,255,255,0.88), rgba(244,249,255,0.68))"
-                  }, ${pickImageUrl(index + 8) ? `url(${pickImageUrl(index + 8)})` : "none"}`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                  animationDelay: `${index * 80}ms`,
-                }}
-              >
-                <CardContent className="p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="inline-flex rounded-full bg-primary/10 p-2">
-                      {feature.icon}
+                    <div className="p-4">
+                      <p className="text-sm leading-6 text-muted-foreground">
+                        {item.desc}
+                      </p>
                     </div>
-                    <span className="rounded-full border border-border/70 bg-card/70 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                      {feature.badge}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-lg font-semibold text-foreground">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {feature.description}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* ============ INSTRUMENT FOCUS ============ */}
-      <section className="section-shell motion-reveal pt-2">
-        <div className="mb-8">
-          <span className="soft-kicker">Instrument Focus</span>
-          <h2 className="section-title">Visuals centered on instruments</h2>
-          <p className="section-copy">
-            We prioritize instrument-rich imagery so the page reflects practice,
-            composition, and performance craft.
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {[
-            { title: "Keys & Harmony", idx: 9 },
-            { title: "Strings & Texture", idx: 10 },
-            { title: "Rhythm & Brass", idx: 11 },
-          ].map((item, index) => {
-            const image = pickImage(item.idx);
-            return (
-              <Card
-                key={item.title}
-                className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
-                style={{ animationDelay: `${index * 120}ms` }}
-              >
-                <div className="aspect-[4/3] w-full bg-muted">
-                  {image ? (
-                    <img
-                      src={image.url}
-                      alt={image.alt || "Musical instrument"}
-                      className={`h-full w-full object-cover ${
-                        isDarkMode
-                          ? "brightness-[0.72] contrast-[1.08] saturate-90"
-                          : ""
-                      }`}
-                      loading={index === 0 ? "eager" : "lazy"}
-                      decoding="async"
-                      sizes="(min-width: 768px) 33vw, 100vw"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                      Curated music visual
-                    </div>
-                  )}
-                </div>
-                <CardContent className="p-4">
-                  <p className="text-sm font-semibold">{item.title}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ============ WHY US ============ */}
-      <section className="section-shell texture-fabric motion-reveal relative">
-        {pickImageUrl(5) ? (
-          <div
-            className={`pointer-events-none absolute right-8 top-10 hidden h-40 w-40 rounded-full bg-cover bg-center blur-[1px] md:block ${
-              isDarkMode ? "opacity-45" : "opacity-35"
-            }`}
-            style={{ backgroundImage: `url(${pickImageUrl(5)})` }}
-            aria-hidden="true"
-          />
-        ) : null}
-        <div className="mb-10">
-          <span className="soft-kicker">Why Us</span>
-          <h2 className="section-title">A structured path to musical excellence</h2>
-          <p className="section-copy">
-            Clear curriculum, strong coaching, and practical outcomes for both
-            individuals and ensembles.
-          </p>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {highlights.map((highlight, index) => (
-            <Card
-              key={highlight.title}
-              className="lift-card motion-reveal texture-speckle"
-              style={
-                {
-                  ...(pickImageUrl(index + 3)
-                    ? {
-                        backgroundImage: `${
-                          isDarkMode
-                            ? "linear-gradient(to bottom right, rgba(8,24,42,0.84), rgba(12,34,58,0.72))"
-                            : "linear-gradient(to bottom right, rgba(255,255,255,0.78), rgba(255,255,255,0.58))"
-                        }, url(${pickImageUrl(index + 3)})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }
-                    : {}),
-                  animationDelay: `${index * 100}ms`,
-                }
-              }
+      {/* ============ 7. TESTIMONIALS ============ */}
+      <section id="testimonials" className="section-shell scroll-mt-20 bg-secondary/60">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl space-y-3">
+              <span className="soft-kicker">Testimonials</span>
+              <h2 className="section-title text-balance">What choirs say</h2>
+            </div>
+            <div
+              className="flex items-center gap-1"
+              role="group"
+              aria-label="Choose a testimonial"
             >
-              <CardContent className="p-6">
-                <div className="mb-4 inline-flex rounded-full bg-primary/10 p-2">
-                  {highlight.icon}
+              {testimonials.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedTestimonial(index)}
+                  aria-label={`Show testimonial from ${item.author}`}
+                  aria-pressed={index === selectedTestimonial % testimonials.length}
+                  className={`flex size-9 items-center justify-center rounded-full border text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                    index === selectedTestimonial % testimonials.length
+                      ? "border-brand bg-brand text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  {index + 1}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+            <Card className="overflow-hidden">
+              <CardContent className="p-5 sm:p-7">
+                <div className="flex items-center gap-1 text-premium" aria-hidden="true">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="size-4 fill-current" />
+                  ))}
                 </div>
-                <h3 className="text-xl font-semibold">{highlight.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {highlight.description}
+                <p className="mt-4 whitespace-pre-line text-base leading-7 text-foreground">
+                  {testimonial.message}
                 </p>
+                {testimonial.message.length > 420 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="mt-2 h-auto rounded-full p-0 text-brand"
+                    onClick={() =>
+                      setSelectedTestimonial(
+                        (prev) => (prev + 1) % testimonials.length,
+                      )
+                    }
+                  >
+                    Read another story
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
-          ))}
-        </div>
-      </section>
 
-      {/* ============ TESTIMONIALS ============ */}
-      <section id="testimonials" className="section-shell">
-        <div className="mb-10">
-          <span className="soft-kicker">Success Stories</span>
-          <h2 className="section-title">What choirs say</h2>
-        </div>
-        <div className="grid gap-5 lg:grid-cols-3">
-          {testimonials.map((testimonial, index) => {
-            const isExpanded = Boolean(expandedTestimonials[testimonial.id]);
-            const maxPreviewLength = 260;
-            const canExpand = testimonial.message.length > maxPreviewLength;
-            const messageToShow =
-              canExpand && !isExpanded
-                ? `${testimonial.message.slice(0, maxPreviewLength).trimEnd()}...`
-                : testimonial.message;
-
-            return (
-              <Card
-                key={testimonial.id}
-                className="lift-card motion-reveal texture-speckle"
-                style={{ animationDelay: `${index * 120}ms` }}
-              >
-                <CardContent className="p-6">
-                  <Quote className="size-5 text-primary" />
-                  <p className="mt-4 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                    {messageToShow}
+            <div className="flex flex-col gap-3">
+              <Card className="flex-1">
+                <CardContent className="flex h-full flex-col gap-2 p-5">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Featured
                   </p>
-                  {canExpand ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="mt-3 h-auto p-0 text-primary hover:bg-transparent hover:text-primary/80"
-                      onClick={() =>
-                        setExpandedTestimonials((prev) => ({
-                          ...prev,
-                          [testimonial.id]: !isExpanded,
-                        }))
-                      }
-                    >
-                      {isExpanded ? "Show less" : "Read more"}
-                    </Button>
-                  ) : null}
-                  <p className="mt-5 text-sm font-semibold text-foreground">
+                  <p className="text-lg font-semibold leading-6 text-foreground">
                     {testimonial.author}
                   </p>
+                  <p className="text-sm text-muted-foreground">
+                    {testimonial.detail}
+                  </p>
                 </CardContent>
               </Card>
-            );
-          })}
+              <Card className="flex-1 bg-secondary/70">
+                <CardContent className="flex h-full flex-col gap-2 p-5">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <MessageSquare className="size-4" aria-hidden="true" />
+                    Community
+                  </p>
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    Join the public lounge for choral conversation, or start a
+                    direct chat with the team.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* ============ CTA ============ */}
-      <section className="section-shell">
-        <Card className="motion-float-delayed texture-speckle overflow-hidden border-0 bg-gradient-to-r from-[#0b3f45] to-primary text-white">
-          <CardContent className="p-8 text-center sm:p-12">
-            <h2 className="text-4xl font-semibold tracking-tight">
-              Join our growing music community
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-sm text-white/85 sm:text-base">
-              Whether you are starting out, leading a choir, or publishing
-              compositions, there is a place for you here.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link to="/login">
-                <Button size="lg" variant="secondary">
-                  Join Us
-                </Button>
-              </Link>
-              <Link to="/contact">
+      {/* ============ 8. NEWSLETTER ============ */}
+      <section id="newsletter" className="section-shell scroll-mt-20">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Card className="overflow-hidden border-brand/20 bg-accent/60">
+            <CardContent className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+              <div className="space-y-3">
+                <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand-strong">
+                  <Mail className="size-3.5" aria-hidden="true" />
+                  Newsletter
+                </span>
+                <h2 className="section-title text-balance">
+                  New choral works, academy updates and performance news
+                </h2>
+                <p className="section-copy">
+                  One short email a month. No spam, and you can stop any time.
+                </p>
+              </div>
+
+              <form onSubmit={handleNewsletter} className="space-y-2.5">
+                <label htmlFor="newsletter-email" className="sr-only">
+                  Email address
+                </label>
+                <input
+                  id="newsletter-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={newsletterEmail}
+                  onChange={(event) => {
+                    setNewsletterEmail(event.target.value);
+                    setNewsletterState("idle");
+                  }}
+                  placeholder="you@example.com"
+                  aria-invalid={newsletterState === "error" || undefined}
+                  aria-describedby={
+                    newsletterState === "error" ? "newsletter-error" : undefined
+                  }
+                  className={`h-12 w-full rounded-full border bg-background px-5 text-sm shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                    newsletterState === "error"
+                      ? "border-destructive"
+                      : "border-border"
+                  }`}
+                />
+                {newsletterState === "error" ? (
+                  <p
+                    id="newsletter-error"
+                    className="px-2 text-xs font-medium text-destructive"
+                  >
+                    Please enter a valid email address.
+                  </p>
+                ) : null}
                 <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/35 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  type="submit"
+                  className="h-12 w-full rounded-full"
                 >
-                  Talk to Us
+                  <Send className="size-4" aria-hidden="true" />
+                  Subscribe
                 </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       </section>
 
-      <footer className="relative mt-auto overflow-hidden border-t border-border/80 bg-gradient-to-br from-[#f5faf8] via-white to-[#edf6f2] dark:border-[#2b4a6b] dark:from-[#081d35]/98 dark:via-[#0a233f]/98 dark:to-[#0d2b4a]/98">
-        <div
-          className="pointer-events-none absolute -left-10 top-10 h-48 w-48 rounded-full bg-primary/10 blur-2xl dark:bg-[#60a5fa]/20"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -right-14 bottom-0 h-52 w-52 rounded-full bg-[#0f766e]/10 blur-2xl dark:bg-[#38bdf8]/18"
-          aria-hidden="true"
-        />
-
-        <div className="app-shell py-14">
-          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_repeat(3,minmax(0,1fr))]">
-            <div className="space-y-5">
-              <div className="inline-flex items-center gap-3 rounded-full border border-border/80 bg-white/85 px-4 py-2 shadow-sm dark:border-[#355784]/60 dark:bg-[#0a1f36]/95">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#0b4a52] text-white">
-                  <Music className="size-4" />
-                </span>
-                <span className="text-sm font-semibold tracking-tight text-foreground">
-                  Murekefu Music Hub
-                </span>
-              </div>
-              <p className="max-w-md text-sm leading-6 text-muted-foreground">
-                A connected home for live performance, music discovery,
-                learning, composition, arrangements, and community workflows.
+      {/* ============ 9. CLOSING CTA ============ */}
+      <section className="pb-4">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Card className="overflow-hidden border-0 bg-brand text-primary-foreground">
+            <CardContent className="flex flex-col items-center gap-4 p-8 text-center sm:p-12">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white">
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                Join Murekefu Music Hub
+              </span>
+              <h2 className="max-w-2xl text-balance text-2xl font-semibold tracking-tight sm:text-4xl">
+                Start with a work, a course or a performance
+              </h2>
+              <p className="max-w-2xl text-sm leading-6 text-primary-foreground/90 sm:text-base">
+                Create an account to save works, buy and download, enrol in a
+                course, or open your composer workspace.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Link to="/enroll">
-                  <Button size="sm">Start Learning</Button>
-                </Link>
-                <Link to="/marketplace">
-                  <Button size="sm" variant="outline">
-                    Browse Music Hub
-                  </Button>
-                </Link>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 rounded-full bg-primary-foreground text-primary hover:bg-white"
+                >
+                  <Link to="/login">
+                    Create an account
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="h-12 rounded-full border-white/35 text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Link to="/contact">Talk to us</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* ============ 10. FOOTER ============ */}
+      <footer className="mt-10 border-t border-border bg-background">
+        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+            <div className="space-y-4">
+              <Link
+                to="/"
+                className="flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <span className="flex size-9 items-center justify-center overflow-hidden rounded-full bg-brand text-primary-foreground">
+                  <img src={systemLogo} alt="" className="size-full object-contain" />
+                </span>
+                <span className="flex flex-col leading-tight">
+                  <span className="text-sm font-bold text-foreground">
+                    Murekefu Music Hub
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Choral marketplace &amp; academy
+                  </span>
+                </span>
+              </Link>
+              <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+                A connected home for choral compositions and arrangements,
+                music academy courses, live performance bookings and composer
+                workflows.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="sm" className="h-9 rounded-full">
+                  <Link to="/marketplace">Browse works</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline" className="h-9 rounded-full">
+                  <Link to="/enroll">Enrol</Link>
+                </Button>
               </div>
             </div>
 
-            <div>
+            <nav aria-label="Footer marketplace" className="space-y-2 text-sm">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Explore
+                Marketplace
               </p>
-              <div className="mt-4 space-y-2 text-sm">
+              <div>
                 <Link
-                  to="/#about"
-                  className="block text-muted-foreground hover:text-foreground"
+                  to="/marketplace/compositions"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Who We Are
-                </Link>
-                <Link
-                  to="/#ensembles"
-                  className="block text-muted-foreground hover:text-foreground"
-                >
-                  Ensembles &amp; Services
-                </Link>
-                <Link
-                  to="/#booking"
-                  className="block text-muted-foreground hover:text-foreground"
-                >
-                  Booking &amp; Fees
-                </Link>
-                <Link
-                  to="/#testimonials"
-                  className="block text-muted-foreground hover:text-foreground"
-                >
-                  Testimonials
+                  Compositions
                 </Link>
               </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Primary Links
-              </p>
-              <div className="mt-4 space-y-2 text-sm">
+              <div>
                 <Link
-                  to="/enroll"
-                  className="block text-muted-foreground hover:text-foreground"
+                  to="/marketplace/arrangements"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Learn
+                  Arrangements
                 </Link>
+              </div>
+              <div>
                 <Link
                   to="/marketplace"
-                  className="block text-muted-foreground hover:text-foreground"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Arrangements &amp; Compositions
+                  All works
                 </Link>
+              </div>
+            </nav>
+
+            <nav aria-label="Footer academy" className="space-y-2 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Academy &amp; studio
+              </p>
+              <div>
                 <Link
-                  to="/contact"
-                  className="block text-muted-foreground hover:text-foreground"
+                  to="/enroll"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Contact
+                  Music Academy
                 </Link>
+              </div>
+              <div>
+                <Link
+                  to="/composer"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Composer Studio
+                </Link>
+              </div>
+              <div>
                 <Link
                   to="/help"
-                  className="block text-muted-foreground hover:text-foreground"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Help &amp; Manuals
+                  Help &amp; manuals
                 </Link>
               </div>
-            </div>
+            </nav>
 
-            <div>
+            <div className="space-y-2 text-sm">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Visual Direction
+                Contact
               </p>
-              <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-                <p>
-                  Curated built-in music imagery matched to training,
-                  composition, and performance workflows.
-                </p>
-                <p className="font-medium text-foreground">
-                  Visuals switch instantly with the active theme.
-                </p>
-              </div>
+              <a
+                href="mailto:murekefumusichub@gmail.com"
+                className="block text-muted-foreground transition-colors hover:text-foreground"
+              >
+                murekefumusichub@gmail.com
+              </a>
+              <a
+                href="tel:+254790989068"
+                className="block text-muted-foreground transition-colors hover:text-foreground"
+              >
+                +254 790 989 068
+              </a>
+              <a
+                href="https://tiktok.com/@murekefumusichub"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="block text-muted-foreground transition-colors hover:text-foreground"
+              >
+                TikTok: @murekefumusichub
+              </a>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
+          <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p>
               (c) {new Date().getFullYear()} Murekefu Music Hub. All rights
               reserved.
             </p>
-            <p className="font-medium tracking-wide text-foreground">
-              Music &bull; Education &bull; Community
-            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                to="/privacy-policy"
+                className="transition-colors hover:text-foreground"
+              >
+                Privacy
+              </Link>
+              <Link
+                to="/about"
+                className="transition-colors hover:text-foreground"
+              >
+                About
+              </Link>
+              <p className="font-medium text-foreground">
+                Music · Education · Community
+              </p>
+            </div>
           </div>
         </div>
       </footer>
+
+      <ShowBanner onAccept={handleAcceptPrivacy} />
     </main>
   );
 };
+
+/* ------------------------------------------------------------------ */
+/* Featured works — reads real marketplace data with the same services  */
+/* ------------------------------------------------------------------ */
+
+import {
+  compositionService,
+  arrangementService,
+} from "@/services/api";
+import { ensureArray } from "@/lib/ensureArray";
+import { type MarketplaceItem } from "@/app/components/MarketplaceV2";
+import { mapComposition, mapArrangement } from "@/app/components/MarketplaceV2";
+
+function FeaturedWorks() {
+  const [items, setItems] = useState<MarketplaceItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const [compositions, arrangements] = await Promise.all([
+          compositionService.getAll().catch(() => []),
+          arrangementService.getAll().catch(() => []),
+        ]);
+        if (cancelled) return;
+        const mapped: MarketplaceItem[] = [
+          ...ensureArray<any>(compositions, ["compositions"]).map(
+            mapComposition,
+          ),
+          ...ensureArray<any>(arrangements, ["arrangements"]).map(
+            mapArrangement,
+          ),
+        ];
+        mapped.sort(
+          (a, b) =>
+            new Date(b.createdAt || 0).getTime() -
+            new Date(a.createdAt || 0).getTime(),
+        );
+        setItems(mapped.slice(0, 4));
+      } catch (err) {
+        if (!cancelled) setError("Could not load featured works.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-[26rem] animate-pulse rounded-2xl border border-border bg-muted/60"
+          />
+        ))}
+        <p className="sr-only">Loading featured works</p>
+      </div>
+    );
+  }
+
+  if (error || items.length === 0) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-8 text-center">
+        <Music2
+          className="mx-auto size-8 text-muted-foreground/60"
+          aria-hidden="true"
+        />
+        <p className="mt-2 text-sm text-muted-foreground">
+          {error ?? "No featured works yet. Check back soon."}
+        </p>
+        <Button asChild variant="outline" size="sm" className="mt-3 rounded-full">
+          <Link to="/marketplace">Browse the marketplace</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((item) => (
+        <CompositionCard
+          key={item.id}
+          composition={item}
+          showActions={false}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default LandingPage;

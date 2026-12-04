@@ -374,24 +374,13 @@ export function MessengerPage() {
     if (activeWorkspace !== "support") return;
     if (!appUser?.id) return;
 
-    const threadChannel = supabase
-      .channel(`support-threads-${appUser.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "support_chat_threads",
-          filter: `requester_user_id=eq.${appUser.id}`,
-        },
-        () => {
-          void loadThreads(true);
-        },
-      )
-      .subscribe();
+    // Poll for new threads every 5 seconds instead of realtime channel
+    const pollInterval = window.setInterval(() => {
+      void loadThreads(true);
+    }, 5000);
 
     return () => {
-      void api.removeChannel(threadChannel);
+      window.clearInterval(pollInterval);
     };
   }, [activeWorkspace, appUser?.id, loadThreads]);
 
@@ -399,27 +388,16 @@ export function MessengerPage() {
     if (activeWorkspace !== "support") return;
     if (!selectedThreadId) return;
 
-    const messageChannel = supabase
-      .channel(`support-messages-${selectedThreadId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "support_chat_messages",
-          filter: `thread_id=eq.${selectedThreadId}`,
-        },
-        () => {
-          void loadMessages(selectedThreadId, true, true);
-          void loadThreads(false, true);
-        },
-      )
-      .subscribe();
+    // Poll for new messages every 3 seconds instead of realtime channel
+    const pollInterval = window.setInterval(() => {
+      void loadMessages(selectedThreadId, true, true);
+      void loadThreads(false, true);
+    }, 3000);
 
     return () => {
-      void api.removeChannel(messageChannel);
+      window.clearInterval(pollInterval);
     };
-  }, [activeWorkspace, selectedThreadId, loadMessages, loadThreads]);
+  }, [activeWorkspace, selectedThreadId, loadMessages]);
 
   const handleStartNewThread = async () => {
     const normalizedMessage = draftMessage.trim();

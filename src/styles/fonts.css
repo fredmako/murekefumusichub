@@ -1,6 +1,48 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,600..800,35&family=Manrope:wght@400;500;600;700;800&display=swap");
+/*
+   Murekefu Music Hub — type system
+   Headings: Fraunces (display serif, editorial warmth)
+   UI/body: Manrope (humanist sans, excellent legibility)
+   Fallbacks keep the page usable if the CDN is unavailable.
+*/
+
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..800&family=Manrope:wght@400;500;600;700;800&display=swap");
 
 :root {
-  --font-heading: "Fraunces", "Times New Roman", serif;
-  --font-body: "Manrope", "Segoe UI", sans-serif;
+  --font-heading: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia,
+    "Times New Roman", serif;
+  --font-body: "Manrope", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Measured type ramp. Body text sits at 0.9375rem (15px) at the 16px base
+     so long listings stay readable without bloating the interface. */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3.25rem;
+
+  /* Spacing scale used by shells and cards */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Fixed component sizes: one button height, one input height */
+  --control-height: 2.5rem;
+  --control-height-sm: 2.25rem;
+  --control-height-lg: 2.75rem;
+
+  --radius-control: 9999px;
+  --radius-card: 1rem;
 }

@@ -143,6 +143,12 @@ const AboutPage = React.lazy(() =>
   })),
 );
 
+const VocalSymphonyPage = React.lazy(() =>
+  import("./pages/VocalSymphonyPage").then((m) => ({
+    default: (m as any).VocalSymphonyPage ?? (m as any).default,
+  })),
+);
+
 const HelpCenterPage = React.lazy(() =>
   import("./pages/HelpCenterPage").then((m) => ({
     default: (m as any).HelpCenterPage ?? (m as any).default,
@@ -817,6 +823,7 @@ export default function App() {
                 <Route path="/my-arrangements" element={<MyArrangements />} />
                 <Route path="/my-compositions" element={<MyCompositions />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/vocal-symphony" element={<VocalSymphonyPage />} />
                 <Route path="/help" element={<HelpCenterPage />} />
                 <Route path="/messenger" element={<MessengerPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />

@@ -28,25 +28,46 @@ export default function AuthCallback() {
       try {
         // Avoid immediate lock contention with AuthContext startup.
         await new Promise((resolve) => setTimeout(resolve, 250));
+
+        // Check if this is a Google OAuth callback (code in URL)
+        const code = searchParams.get('code');
+        const state = searchParams.get('state');
+        if (code) {
+          // Exchange the authorization code for a session
+          const redirectUri = window.location.origin + '/auth/callback';
+          const { data, error } = await api.auth.exchangeCode(code, redirectUri);
+          if (error) {
+            console.error('OAuth code exchange error:', error);
+            safeNavigate('/login');
+            return;
+          }
+          if (data?.session) {
+            const target = resolveTarget();
+            safeNavigate(target || '/');
+            return;
+          }
+        }
+
+        // Standard auth check (email/password login or already-authenticated)
         const { data, error } = await api.auth.getSession();
 
         if (error) {
-          console.error("OAuth callback error:", error);
-          safeNavigate("/login");
+          console.error('OAuth callback error:', error);
+          safeNavigate('/login');
           return;
         }
 
         const target = resolveTarget();
-        safeNavigate(data?.session ? target || "/" : "/login");
+        safeNavigate(data?.session ? target || '/' : '/login');
       } catch (err: any) {
-        if (err?.name === "NavigatorLockAcquireTimeoutError") {
+        if (err?.name === 'NavigatorLockAcquireTimeoutError') {
           // Let AuthContext resolve auth state via listener after lock contention.
           const target = resolveTarget();
-          safeNavigate(target || "/");
+          safeNavigate(target || '/');
           return;
         }
-        console.error("Callback handling failed:", err);
-        safeNavigate("/login");
+        console.error('Callback handling failed:', err);
+        safeNavigate('/login');
       }
     };
 

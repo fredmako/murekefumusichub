@@ -740,24 +740,14 @@ export function AdminPanel() {
   useEffect(() => {
     if (activeTab !== "support") return;
 
-    const threadChannel = supabase
-      .channel("admin-support-threads")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "support_chat_threads",
-        },
-        () => {
-          void fetchSupportTickets();
-          void fetchSupportThreads();
-        },
-      )
-      .subscribe();
+    // Poll for new support tickets every 5 seconds instead of realtime channel
+    const pollInterval = window.setInterval(() => {
+      void fetchSupportTickets();
+      void fetchSupportThreads();
+    }, 5000);
 
     return () => {
-      void api.removeChannel(threadChannel);
+      window.clearInterval(pollInterval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, supportStateFilter]);
@@ -765,25 +755,14 @@ export function AdminPanel() {
   useEffect(() => {
     if (activeTab !== "support" || !selectedSupportThreadId) return;
 
-    const messageChannel = supabase
-      .channel(`admin-support-messages-${selectedSupportThreadId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "support_chat_messages",
-          filter: `thread_id=eq.${selectedSupportThreadId}`,
-        },
-        () => {
-          void fetchSupportMessages(selectedSupportThreadId, true);
-          void fetchSupportThreads();
-        },
-      )
-      .subscribe();
+    // Poll for new messages every 3 seconds instead of realtime channel
+    const pollInterval = window.setInterval(() => {
+      void fetchSupportMessages(selectedSupportThreadId, true);
+      void fetchSupportThreads();
+    }, 3000);
 
     return () => {
-      void api.removeChannel(messageChannel);
+      window.clearInterval(pollInterval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, selectedSupportThreadId]);
@@ -1709,6 +1688,20 @@ export function AdminPanel() {
     await runAction(`request:reject:${userId}:${requestedRole}`, async () => {
       await adminService.rejectRoleRequest(userId, requestedRole);
       await Promise.all([fetchRequests(), fetchUsers(true)]);
+    });
+  }
+
+  async function approvePurchase(purchaseId: string) {
+    await runAction(`purchase:approve:${purchaseId}`, async () => {
+      await adminService.approvePurchase(purchaseId);
+      await refreshAfterPaymentReview();
+    });
+  }
+
+  async function rejectPurchase(purchaseId: string) {
+    await runAction(`purchase:reject:${purchaseId}`, async () => {
+      await adminService.rejectPurchase(purchaseId);
+      await refreshAfterPaymentReview();
     });
   }
 
@@ -3918,15 +3911,18 @@ export function AdminPanel() {
                         {formatKesAmount(Number(p.price_paid || 0))}
                       </TableCell>
                       <TableCell className="text-right">
-                        {p.source === "payment_submission" &&
+                        {(p.source === "payment_submission" ||
+                          p.source === "purchase") &&
                         p.status === "pending" ? (
                           <div className="flex justify-end gap-2">
                             <Button
                               size="sm"
                               onClick={() =>
-                                approvePaymentSubmission(
-                                  p.payment_submission_id || p.transaction_id,
-                                )
+                                p.source === "purchase"
+                                  ? approvePurchase(p.transaction_id || p.id)
+                                  : approvePaymentSubmission(
+                                      p.payment_submission_id || p.transaction_id,
+                                    )
                               }
                               disabled={isProcessing}
                             >
@@ -3937,9 +3933,11 @@ export function AdminPanel() {
                               size="sm"
                               variant="ghost"
                               onClick={() =>
-                                rejectPaymentSubmission(
-                                  p.payment_submission_id || p.transaction_id,
-                                )
+                                p.source === "purchase"
+                                  ? rejectPurchase(p.transaction_id || p.id)
+                                  : rejectPaymentSubmission(
+                                      p.payment_submission_id || p.transaction_id,
+                                    )
                               }
                               disabled={isProcessing}
                             >

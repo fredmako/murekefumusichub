@@ -4,26 +4,30 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "./utils";
 
+/**
+ * Murekefu Music Hub — one button system.
+ *
+ * Heights: 40px default (touch target >= 40), 36px compact, 44px large.
+ * Full radius pill for actions, 10px for dense toolbar buttons.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/60 focus-visible:ring-2 active:scale-[0.99]",
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground shadow-[0_16px_26px_-20px_rgba(15,118,110,0.8)] hover:brightness-110",
+        default: "bg-primary text-primary-foreground shadow-[0_14px_24px_-18px_rgba(22,134,106,0.9)] hover:bg-primary-hover",
         destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-destructive-foreground hover:opacity-90 focus-visible:ring-destructive/30",
         outline:
-          "border border-border/80 bg-background/90 text-foreground hover:bg-accent/70 hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground shadow-[0_1px_2px_rgba(20,43,59,0.04)]",
         secondary:
-          "bg-secondary text-secondary-foreground hover:brightness-95",
-        ghost:
-          "hover:bg-muted hover:text-foreground dark:hover:bg-accent/50",
+          "bg-secondary text-secondary-foreground hover:brightness-[0.985]",
+        ghost: "hover:bg-muted hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-5 py-2 has-[>svg]:px-4",
-        sm: "h-9 gap-1.5 px-3.5 has-[>svg]:px-3",
+        default: "h-10 px-5 has-[>svg]:px-4",
+        sm: "h-9 gap-1.5 px-3.5 text-xs has-[>svg]:px-3",
         lg: "h-11 px-7 has-[>svg]:px-5",
         icon: "size-10",
       },

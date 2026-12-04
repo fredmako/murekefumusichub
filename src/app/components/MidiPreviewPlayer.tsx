@@ -1,18 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import * as Tone from "tone";
 import { Midi } from "@tonejs/midi";
 import { Play, Square, Loader2, Music2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Progress } from "@/app/components/ui/progress";
-
-interface MidiPreviewPlayerProps {
-  midiUrl: string;
-  previewSeconds?: number;
-  previewRatio?: number;
-  className?: string;
-  compact?: boolean;
-  onPreviewEnd?: () => void;
-}
 
 interface MidiNoteEvent {
   time: number;
@@ -28,7 +18,14 @@ export function MidiPreviewPlayer({
   className,
   compact = false,
   onPreviewEnd,
-}: MidiPreviewPlayerProps) {
+}: {
+  midiUrl: string;
+  previewSeconds?: number;
+  previewRatio?: number;
+  className?: string;
+  compact?: boolean;
+  onPreviewEnd?: () => void;
+}) {
   const [status, setStatus] = useState<
     "idle" | "loading" | "ready" | "playing" | "error"
   >("idle");
@@ -37,16 +34,24 @@ export function MidiPreviewPlayer({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const midiRef = useRef<Midi | null>(null);
   const lastUrlRef = useRef<string | null>(null);
-  const synthRef = useRef<Tone.PolySynth | null>(null);
-  const partRef = useRef<Tone.Part<MidiNoteEvent> | null>(null);
+  const synthRef = useRef<any>(null);
+  const partRef = useRef<any>(null);
   const onPreviewEndRef = useRef(onPreviewEnd);
 
+  // Tone is lazy-loaded on first user gesture — see handleTogglePlayback.
+  // Keeping a module-level import would trigger AudioContext creation during
+  // render, which browsers block (Chrome autoplay policy).
+
   const teardownPlayback = () => {
-    // Do not touch Tone.Transport during initial render. Tone may create or
-    // resume an AudioContext there, which browsers reject without a gesture.
     if (!partRef.current && !synthRef.current) return;
-    Tone.Transport.stop();
-    Tone.Transport.cancel(0);
+    // Tone may not be loaded yet if teardown runs before any playback.
+    if (typeof window === "undefined" || !window.Tone) return;
+    try {
+      window.Tone.Transport.stop();
+      window.Tone.Transport.cancel(0);
+    } catch {
+      // transport may not be initialised yet
+    }
     partRef.current?.dispose();
     synthRef.current?.dispose();
     partRef.current = null;
@@ -72,8 +77,12 @@ export function MidiPreviewPlayer({
   useEffect(() => {
     if (status !== "playing") return;
     const interval = setInterval(() => {
-      const currentSeconds = Tone.Transport.seconds;
-      const ratio = duration > 0 ? Math.min(1, currentSeconds / duration) : 0;
+      const currentSeconds =
+        typeof window !== "undefined" && window.Tone
+          ? window.Tone.Transport.seconds
+          : 0;
+      const ratio =
+        duration > 0 ? Math.min(1, currentSeconds / duration) : 0;
       setProgress(Math.round(ratio * 100));
     }, 200);
     return () => clearInterval(interval);
@@ -102,7 +111,10 @@ export function MidiPreviewPlayer({
       .map((note) => ({
         time: note.time,
         name: note.name,
-        duration: Math.min(note.duration, Math.max(0, previewLength - note.time)),
+        duration: Math.min(
+          note.duration,
+          Math.max(0, previewLength - note.time),
+        ),
         velocity: note.velocity,
       }))
       .filter((event) => event.duration > 0);
@@ -120,12 +132,20 @@ export function MidiPreviewPlayer({
     setStatus("loading");
 
     try {
+      // Lazy-load Tone.js on first user gesture. The AudioContext is created
+      // inside this user-initiated call stack, satisfying Chrome's autoplay
+      // policy: https://developer.chrome.com/blog/autoplay/#web_audio
+      const ToneModule = await import("tone");
+      const Tone = ToneModule.default || ToneModule;
+
       await Tone.start();
+
       const midi = await ensureMidi();
       const totalDuration = Number.isFinite(midi.duration)
         ? midi.duration
         : previewSeconds;
-      const ratioLength = totalDuration * Math.max(0.1, Math.min(0.5, previewRatio));
+      const ratioLength =
+        totalDuration * Math.max(0.1, Math.min(0.5, previewRatio));
       const previewLength = Math.min(
         totalDuration,
         Math.max(4, ratioLength || previewSeconds),
@@ -145,9 +165,17 @@ export function MidiPreviewPlayer({
       synth.volume.value = -8;
 
       const events = buildPreviewEvents(midi, previewLength);
-      const part = new Tone.Part<MidiNoteEvent>((time, note) => {
-        synth.triggerAttackRelease(note.name, note.duration, time, note.velocity);
-      }, events).start(0);
+      const part = new Tone.Part<MidiNoteEvent>(
+        (time, note) => {
+          synth.triggerAttackRelease(
+            note.name,
+            note.duration,
+            time,
+            note.velocity,
+          );
+        },
+        events,
+      ).start(0);
 
       part.loop = false;
       partRef.current = part;
@@ -173,7 +201,9 @@ export function MidiPreviewPlayer({
 
   if (compact) {
     return (
-      <div className={`flex flex-col items-center gap-2 ${className || ""}`}>
+      <div
+        className={`flex flex-col items-center gap-2 ${className ?? ""}`}
+      >
         <Button
           type="button"
           size="icon"
@@ -207,7 +237,7 @@ export function MidiPreviewPlayer({
 
   return (
     <div
-      className={`rounded-xl border border-border/70 bg-muted/35 p-3 ${className || ""}`}
+      className={`rounded-xl border border-border/70 bg-muted/35 p-3 ${className ?? ""}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">

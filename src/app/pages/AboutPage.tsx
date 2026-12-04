@@ -58,6 +58,11 @@ export const AboutPage: React.FC = () => {
               <Link to="/marketplace">
                 <Button size="lg">Explore Marketplace</Button>
               </Link>
+              <Link to="/vocal-symphony">
+                <Button size="lg" variant="outline">
+                  Vocal Symphony Gallery
+                </Button>
+              </Link>
               <Link to="/contact">
                 <Button size="lg" variant="outline">
                   Contact Team

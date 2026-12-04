@@ -8,10 +8,11 @@ import {
   Smartphone,
   XCircle,
   ShieldCheck,
+  Store,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { payheroService } from "@/services/api";
+import { checkoutService, payheroService } from "@/services/api";
 import { Button } from "@/app/components/ui/button";
 import {
   Card,
@@ -49,6 +50,11 @@ export function CheckoutPage({
   const navigate = useNavigate();
   const { appUser, isLoading } = useAuth();
   const [phone, setPhone] = useState("");
+  const [manualMode, setManualMode] = useState(false);
+const [mpesaCode, setMpesaCode] = useState("");
+  const [manualBatchId, setManualBatchId] = useState<string | null>(null);
+  const PAYBILL_BUSINESS = "400200";
+  const PAYBILL_ACCOUNT = "1227918";
   const [phase, setPhase] = useState<PaymentPhase>("idle");
   const [payheroReference, setPayheroReference] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
@@ -174,6 +180,67 @@ export function CheckoutPage({
     }
   };
 
+  const startManualStatusPolling = useCallback((batchId: string) => {
+    stopPolling();
+    const interval = setInterval(async () => {
+      try {
+        const rows = await checkoutService.getMyCheckoutStatus();
+        const relevant = rows.filter((row) => String(row.payment_ref || "").startsWith(batchId));
+        if (relevant.length && relevant.every((row) => row.status === "completed")) {
+          stopPolling();
+          setPhase("success");
+          setStatusMessage("Payment approved by admin. Your songs are now available in your library.");
+          onClearCart();
+        } else if (relevant.length && relevant.some((row) => row.status === "rejected")) {
+          stopPolling();
+          setPhase("failed");
+          setStatusMessage("Payment was rejected. Please contact support.");
+        }
+      } catch {
+        // keep polling
+      }
+    }, 6000);
+    setPollInterval(interval);
+  }, [onClearCart]);
+
+  const handleManualSubmit = async () => {
+    if (!appUser) {
+      toast.error("Please sign in to continue");
+      return;
+    }
+    const code = mpesaCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{8,}$/.test(code)) {
+      toast.error("Enter a valid M-Pesa confirmation code (at least 8 letters/numbers)");
+      return;
+    }
+    if (!cart.length) {
+      toast.error("Your cart is empty");
+      return;
+    }
+    setPhase("initiating");
+    setStatusMessage("Submitting your payment code...");
+    try {
+      const result = await checkoutService.submitManualPayment({
+        mpesaCode: code,
+        items: cart.map((item) => ({ composition_id: item.composition.id })),
+      });
+      const submittedCount = result.submitted?.length || 0;
+      if (!result.success || submittedCount === 0 || !result.checkoutBatchId) {
+        setPhase("failed");
+        setStatusMessage("No new items to purchase. They may already be owned or pending.");
+        return;
+      }
+      setManualBatchId(result.checkoutBatchId);
+      setPhase("waiting");
+      setStatusMessage(`Code ${code} submitted. Pay ${formatKesAmount(result.totalAmount)} to Pay Bill 400200 / account ${PAYBILL_ACCOUNT} if you have not already. Waiting for admin approval — this page updates automatically.`);
+      startManualStatusPolling(result.checkoutBatchId);
+    } catch (err: any) {
+      console.error("[checkout] manual submit error:", err);
+      setPhase("failed");
+      setStatusMessage(err?.message || "Could not submit payment code. Please try again.");
+    }
+  };
+
   const handleRetry = () => {
     setPhase("idle");
     setStatusMessage("");
@@ -226,7 +293,7 @@ export function CheckoutPage({
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Checkout</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pay securely with PayHero — M-Pesa STK push to your phone.
+            Choose how to pay for your music, then wait for confirmation.
           </p>
         </div>
 
@@ -272,12 +339,68 @@ export function CheckoutPage({
           </Card>
         )}
 
+        {/* Manual M-Pesa Card */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Store className="size-5 text-emerald-600" />
+                      Pay manually via M-Pesa Pay Bill
+                    </CardTitle>
+                    <CardDescription>
+                      No STK prompt needed. Send the exact total to Pay Bill <strong>{PAYBILL_BUSINESS}</strong> with account number <strong>{PAYBILL_ACCOUNT}</strong>, then enter the confirmation code below. An admin approves the purchase before songs unlock.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                      <p className="font-semibold text-emerald-800 dark:text-emerald-200">Payment guidelines</p>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+                        <li>Open M-Pesa on your phone and choose <strong>Pay Bills</strong>.</li>
+                        <li>Select <strong>Pay Bill</strong> (not Buy Goods and Services).</li>
+                        <li>Enter business number <strong>{PAYBILL_BUSINESS}</strong>.</li>
+                        <li>Enter account number <strong>{PAYBILL_ACCOUNT}</strong>.</li>
+                        <li>Enter the exact total: <strong>{formatKesAmount(totalAmount)}</strong>, then confirm with your PIN.</li>
+                        <li>Enter the M-Pesa confirmation code below and submit.</li>
+                      </ol>
+                      <p className="mt-2 text-xs">Status: pending until an admin verifies the payment. Access is never granted by the code alone.</p>
+                    </div>
+
+                    <div className="space-y-2">
+              <Label htmlFor="mpesa-code">M-Pesa Confirmation Code</Label>
+              <Input
+                id="mpesa-code"
+                value={mpesaCode}
+                onChange={(e) => setMpesaCode(e.target.value)}
+                placeholder="e.g. QAB7X2Y1KL"
+                disabled={phase === "initiating" || phase === "waiting"}
+                className="text-lg uppercase"
+              />
+            </div>
+
+            <Button
+              onClick={handleManualSubmit}
+              disabled={phase === "initiating" || phase === "waiting" || cart.length === 0 || !mpesaCode.trim()}
+              className="w-full"
+              size="lg"
+              variant={manualMode ? "default" : "outline"}
+            >
+              {phase === "initiating" && !manualBatchId ? (
+                <><Loader2 className="mr-2 size-4 animate-spin" /> Submitting...</>
+              ) : (
+                <>Submit M-Pesa code and wait for approval</>
+              )}
+            </Button>
+            {phase === "waiting" && manualBatchId && (
+              <p className="text-center text-xs text-muted-foreground">Reference: {manualBatchId}</p>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Phone Input + Pay Button */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Smartphone className="size-5 text-emerald-600" />
-              Pay with PayHero
+              Pay with PayHero (STK push)
             </CardTitle>
             <CardDescription>
               Enter your M-Pesa phone number. You'll receive a payment prompt on your phone.

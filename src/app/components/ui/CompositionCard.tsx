@@ -11,6 +11,7 @@ import { MidiPreviewPlayer } from "@/app/components/MidiPreviewPlayer";
 import { toast } from "sonner";
 
 interface Composition {
+  id?: string;
   title: string;
   composerName: string;
   difficulty?: string;
@@ -59,20 +60,24 @@ export function CompositionCard({
   };
 
   return (
-    <Card className="group overflow-hidden border-border/70 bg-card/80 shadow-[0_18px_32px_-28px_rgba(15,23,42,0.7)]">
-      <div className="relative aspect-[4/3] w-full overflow-hidden">
+    <Card className="group flex flex-col overflow-hidden transition-colors hover:border-brand/40 hover:shadow-[0_22px_40px_-30px_rgba(20,43,59,0.4)]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
         {composition.thumbnailUrl ? (
           <img
             src={composition.thumbnailUrl}
             alt={`${composition.title} cover art`}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            width={640}
+            height={480}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800">
-            <Music2 className="size-12 text-white/70" />
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 via-white to-brand-soft">
+            <Music2 className="size-10 text-brand/70" aria-hidden="true" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
         <div className="absolute inset-0 flex items-center justify-center">
           {composition.midiUrl ? (
@@ -84,9 +89,9 @@ export function CompositionCard({
               className="flex flex-col items-center gap-2"
             />
           ) : (
-            <div className="flex size-12 items-center justify-center rounded-full bg-white/15 text-white">
-              <Play className="size-5" />
-            </div>
+            <span className="flex size-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur">
+              <Play className="size-4 fill-white" aria-hidden="true" />
+            </span>
           )}
         </div>
 
@@ -100,7 +105,7 @@ export function CompositionCard({
                 {composition.composerName}
               </p>
             </div>
-            <Badge className="bg-white/15 text-white">
+            <Badge className="shrink-0 border-white/20 bg-white/15 text-white">
               {formatKesAmount(composition.price)}
             </Badge>
           </div>
@@ -112,21 +117,24 @@ export function CompositionCard({
         </div>
       </div>
 
-      <CardFooter className="flex items-center justify-between">
+      <CardFooter className="mt-auto flex items-center justify-between gap-2 px-4 py-3">
         {showActions ? (
           <Button
             onClick={() => onAddToCart?.(composition)}
             disabled={!canAddToCart}
-            className="w-full"
+            className="h-10 w-full rounded-full bg-brand text-primary-foreground hover:bg-brand-strong"
           >
-            <ShoppingCart className="mr-2 size-4" />
+            <ShoppingCart className="size-4" aria-hidden="true" />
             Buy to Download
           </Button>
-        ) : null}
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            Preview in the marketplace for full details
+          </span>
+        )}
       </CardFooter>
     </Card>
   );
 }
 
 export default CompositionCard;
-

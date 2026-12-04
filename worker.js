@@ -1595,6 +1595,104 @@ app.get('/api/admin/purchases', async (c) => {
   return c.json(results || []);
 });
 
+// ========== ADMIN: PAYMENT SUBMISSION REVIEW ==========
+// Approve/reject a submitted manual M-Pesa payment and the purchases it unlocked.
+
+app.post('/api/admin/payment-submissions/:submissionId/approve', async (c) => {
+  const admin = await requireAdmin(c);
+  if (admin.error) return c.json({ error: admin.error }, admin.status);
+
+  const submissionId = c.req.param('submissionId');
+  const body = await c.req.json().catch(() => ({}));
+  const adminNotes = body.adminNotes || body.admin_notes || null;
+
+  const { results: submissions } = await c.env.DB
+    .prepare('SELECT * FROM payment_submissions WHERE id = ?')
+    .bind(submissionId)
+    .all();
+  if (!submissions || !submissions.length) {
+    return c.json({ error: 'Payment submission not found' }, 404);
+  }
+  const submission = submissions[0];
+  if (submission.status !== 'pending') {
+    return c.json({ error: `Submission is already ${submission.status}` }, 409);
+  }
+
+  const batchId = submission.checkout_batch_id || submission.payment_ref;
+  if (!batchId) return c.json({ error: 'Submission has no batch reference' }, 400);
+
+  const { results: linked } = await c.env.DB
+    .prepare(`SELECT id, buyer_id, composition_id, status FROM purchases
+              WHERE payment_ref LIKE ? AND buyer_id = ?`)
+    .bind(`${batchId}%`, submission.buyer_id)
+    .all();
+
+  let purchasesApproved = 0;
+  for (const purchase of linked || []) {
+    if (purchase.status === 'completed') continue;
+    await c.env.DB
+      .prepare(`UPDATE purchases SET status = 'completed', updated_at = ?
+                WHERE id = ? AND buyer_id = ?`)
+      .bind(new Date().toISOString(), purchase.id, submission.buyer_id)
+      .run();
+    purchasesApproved++;
+  }
+
+  await c.env.DB
+    .prepare(`UPDATE payment_submissions
+              SET status = 'approved', reviewed_by = ?, reviewed_at = ?, admin_notes = ?
+              WHERE id = ?`)
+    .bind(admin.id || null, new Date().toISOString(), adminNotes, submissionId)
+    .run();
+
+  return c.json({
+    success: true,
+    submissionId,
+    batchId,
+    purchasesApproved,
+    totalAmount: (linked || []).reduce((sum, p) => sum + Number(p.price_paid || 0), 0),
+  });
+});
+
+app.post('/api/admin/payment-submissions/:submissionId/reject', async (c) => {
+  const admin = await requireAdmin(c);
+  if (admin.error) return c.json({ error: admin.error }, admin.status);
+
+  const submissionId = c.req.param('submissionId');
+  const body = await c.req.json().catch(() => ({}));
+  const adminNotes = body.adminNotes || body.admin_notes || null;
+
+  const { results: submissions } = await c.env.DB
+    .prepare('SELECT * FROM payment_submissions WHERE id = ?')
+    .bind(submissionId)
+    .all();
+  if (!submissions || !submissions.length) {
+    return c.json({ error: 'Payment submission not found' }, 404);
+  }
+  const submission = submissions[0];
+  if (submission.status !== 'pending') {
+    return c.json({ error: `Submission is already ${submission.status}` }, 409);
+  }
+
+  const batchId = submission.checkout_batch_id || submission.payment_ref;
+  if (batchId) {
+    await c.env.DB
+      .prepare(`UPDATE purchases SET status = 'pending', updated_at = ?
+                WHERE payment_ref LIKE ? AND buyer_id = ?`)
+      .bind(new Date().toISOString(), `${batchId}%`, submission.buyer_id)
+      .run();
+  }
+
+  await c.env.DB
+    .prepare(`UPDATE payment_submissions
+              SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, admin_notes = ?
+              WHERE id = ?`)
+    .bind(admin.id || null, new Date().toISOString(), adminNotes, submissionId)
+    .run();
+
+  return c.json({ success: true, submissionId, batchId: batchId || null, rejected: true });
+});
+
 // ========== ADMIN: REPORTS CRUD ==========
 
 app.post('/api/admin/reports', async (c) => {
@@ -1819,13 +1917,13 @@ app.post('/api/checkout/submit', async (c) => {
     totalAmount: total,
     currency,
     mpesa: {
-      businessName: 'Mureke Fumusi Hub',
-      businessNumber: null,
-      accountNo: null,
-      paymentUrl: null,
-      instructions:
-        'Send the total to the published M-Pesa number, then enter the confirmation code on the checkout page.',
-    },
+          businessName: "Murekefu Music Hub",
+          businessNumber: "400200",
+          accountNo: "1227918",
+          paymentUrl: null,
+          instructions:
+            "Pay Bill 400200 with account number 1227918, then enter the confirmation code on the checkout page. An admin must approve before access is granted.",
+        },
     submitted,
     skipped: { alreadyPurchased: [...owned], alreadyPending: [...pending] },
   });

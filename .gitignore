@@ -1,5 +1,26 @@
 node_modules
 .wrangler/
 .env
+.env.secrets
 
 dist/
+
+# Local scratch / one-off artifacts from debugging sessions
+.hermes-tmp.*
+*.db
+*.db-shm
+*.db-wal
+activate*.py
+build_*.mjs
+build_*.cjs
+check_*.py
+check_*.cjs
+check-js.js
+clean_bundle.mjs
+deploy_*.py
+deploy_*.cjs
+deploy_*.mjs
+dep.py
+p.py
+api_deploy.py
+_worker_*
