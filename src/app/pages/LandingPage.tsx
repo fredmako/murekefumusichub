@@ -383,10 +383,10 @@ export const LandingPage = () => {
           <CardContent className="p-6 sm:p-8">
             <div className="max-w-3xl">
               <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em]">
-                The Vocal Symphony
+                December 2026 · The Vocal Symphony
               </span>
               <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-                December 2026 Live Performance Schedule
+                Live Performance Schedule
               </h2>
               <p className="mt-3 text-sm text-white/85 sm:text-base">
                 Music excellence guaranteed. Join us for live performances
@@ -398,9 +398,9 @@ export const LandingPage = () => {
               {decemberPerformances.map((performance) => (
                 <article
                   key={performance.day}
-                  className="flex items-center gap-4 rounded-2xl border border-white/20 bg-black/10 p-4 backdrop-blur-sm"
+                  className="flex items-center gap-4 rounded-2xl border border-white/80 bg-white p-4 text-[#0b3f45] shadow-sm"
                 >
-                  <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[#0b3f45]">
+                  <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#0b3f45] to-[#0f766e] text-white">
                     <span className="text-xl font-bold leading-none">
                       {performance.day}
                     </span>
@@ -409,8 +409,10 @@ export const LandingPage = () => {
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-semibold">{performance.venue}</h3>
-                    <p className="mt-1 text-sm text-white/80">
+                    <h3 className="text-base font-bold text-[#0b3f45]">
+                      {performance.venue}
+                    </h3>
+                    <p className="mt-1 text-sm font-medium text-slate-700">
                       {performance.time}
                     </p>
                   </div>
