@@ -96,6 +96,44 @@ const highlights = [
   },
 ];
 
+const decemberPerformances = [
+  {
+    day: "5th",
+    venue: "Hyatt Place - Westlands",
+    time: "11:00 pm to 3:00 pm",
+  },
+  {
+    day: "13th",
+    venue: "Yaya Centre",
+    time: "12:00 pm to 4:00 pm",
+  },
+  {
+    day: "18th",
+    venue: "Yaya Centre",
+    time: "12:00 pm to 4:00 pm",
+  },
+  {
+    day: "20th",
+    venue: "1/3/6 Riverside",
+    time: "3:00 pm to 7:00 pm",
+  },
+  {
+    day: "21st",
+    venue: "Yaya Centre",
+    time: "12:00 pm to 4:00 pm",
+  },
+  {
+    day: "24th",
+    venue: "5 Senses - Kilimani",
+    time: "5:00 pm to 8:00 pm",
+  },
+  {
+    day: "25th",
+    venue: "Yaya Centre",
+    time: "12:00 pm to 4:00 pm",
+  },
+];
+
 const platformRoles = [
   {
     title: "Learner Workspace",
@@ -339,6 +377,49 @@ export const LandingPage = () => {
       </section>
 
       <ShowBanner onAccept={handleAcceptPrivacy} />
+
+      <section id="december-schedule" className="section-shell motion-reveal pt-10">
+        <Card className="overflow-hidden border-0 bg-gradient-to-br from-[#0b3f45] via-primary to-[#1b7a64] text-white">
+          <CardContent className="p-6 sm:p-8">
+            <div className="max-w-3xl">
+              <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em]">
+                The Vocal Symphony
+              </span>
+              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+                December 2026 Live Performance Schedule
+              </h2>
+              <p className="mt-3 text-sm text-white/85 sm:text-base">
+                Music excellence guaranteed. Join us for live performances
+                around Nairobi this December.
+              </p>
+            </div>
+
+            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {decemberPerformances.map((performance) => (
+                <article
+                  key={performance.day}
+                  className="flex items-center gap-4 rounded-2xl border border-white/20 bg-black/10 p-4 backdrop-blur-sm"
+                >
+                  <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[#0b3f45]">
+                    <span className="text-xl font-bold leading-none">
+                      {performance.day}
+                    </span>
+                    <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider">
+                      Dec
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold">{performance.venue}</h3>
+                    <p className="mt-1 text-sm text-white/80">
+                      {performance.time}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </section>
 
       <section className="section-shell motion-reveal pt-10">
         <div className="mb-10">
