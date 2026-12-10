@@ -148,6 +148,24 @@ interface Category {
   cta: string;
 }
 
+const highlights = [
+  {
+    title: "Structured Music Education",
+    description: "Follow a clear learning path with practical choral training, coaching, and progress-focused courses.",
+    icon: <GraduationCap className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Experienced Musical Direction",
+    description: "Develop vocal technique, ensemble discipline, and confident performance through guided coaching.",
+    icon: <Award className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Performance and Creative Opportunities",
+    description: "Explore live performance services, original compositions, and arrangements for choirs and ensembles.",
+    icon: <Music2 className="size-5" aria-hidden="true" />,
+  },
+];
+
 const categories: Category[] = [
   {
     id: "marketplace",
