@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { toast } from "sonner";
 import { Music, Plus, Trash2, Edit } from "lucide-react";
 import { arrangementService } from "@/services/api";
+import BulkUploadWork from "@/app/components/BulkUploadWork";
 
 interface Arrangement {
   id: string;
@@ -28,6 +29,7 @@ export default function MyArrangements() {
   const [arrangements, setArrangements] = useState<Arrangement[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Arrangement | null>(null);
   const [form, setForm] = useState({ title: "", description: "", price: "0" });
 
@@ -81,7 +83,7 @@ export default function MyArrangements() {
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">My Arrangements</h1>
+        <div><h1 className="text-2xl font-bold">My Arrangements</h1><p className="text-sm text-muted-foreground">Manage your arrangement catalogue and unpublished drafts.</p></div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button><Plus className="mr-2 h-4 w-4" /> New Arrangement</Button>
@@ -96,6 +98,15 @@ export default function MyArrangements() {
               <Input type="number" placeholder="Price" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
               <Button type="submit">{editing ? "Update" : "Create"}</Button>
             </form>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline"><Plus className="mr-2 h-4 w-4" /> Bulk PDF Upload</Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader><DialogTitle>Bulk upload arrangements</DialogTitle></DialogHeader>
+            <BulkUploadWork type="arrangement" onClose={() => setBulkDialogOpen(false)} onComplete={refresh} />
           </DialogContent>
         </Dialog>
       </div>

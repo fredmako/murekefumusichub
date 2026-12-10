@@ -8,6 +8,7 @@ import { Textarea } from "@/app/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/app/components/ui/dialog";
 import { toast } from "sonner";
+import BulkUploadWork from "@/app/components/BulkUploadWork";
 import { Music, Plus, Trash2, Edit } from "lucide-react";
 
 interface Composition {
@@ -27,6 +28,7 @@ export default function MyCompositions() {
   const [compositions, setCompositions] = useState<Composition[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Composition | null>(null);
   const [form, setForm] = useState({ title: "", description: "", price: "0" });
 
@@ -90,7 +92,7 @@ export default function MyCompositions() {
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">My Compositions</h1>
+        <div><h1 className="text-2xl font-bold">My Compositions</h1><p className="text-sm text-muted-foreground">Manage your compositions and unpublished drafts.</p></div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button><Plus className="mr-2 h-4 w-4" /> New Composition</Button>
@@ -105,6 +107,15 @@ export default function MyCompositions() {
               <Input type="number" placeholder="Price" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
               <Button type="submit">{editing ? "Update" : "Create"}</Button>
             </form>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline"><Plus className="mr-2 h-4 w-4" /> Bulk PDF Upload</Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader><DialogTitle>Bulk upload compositions</DialogTitle></DialogHeader>
+            <BulkUploadWork type="composition" onClose={() => setBulkDialogOpen(false)} onComplete={refresh} />
           </DialogContent>
         </Dialog>
       </div>
