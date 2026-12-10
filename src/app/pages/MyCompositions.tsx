@@ -169,7 +169,7 @@ export default function MyCompositions() {
         </div>
       </div>
       {compositions.length === 0 ? <Card><CardContent className="p-8 text-center"><Music className="mx-auto mb-4 h-12 w-12 text-muted-foreground" /><p>No compositions yet. Create your first one!</p></CardContent></Card> :
-        <div className="grid gap-4">{compositions.map(comp => <Card key={comp.id}>
+        <div className="grid gap-4">{compositions.map(comp => <Card key={comp.id} className="overflow-hidden border-border/70 bg-card/95 shadow-sm">
           <CardHeader><CardTitle className="text-lg">{comp.title}</CardTitle></CardHeader>
           <CardContent>
             <div className="flex items-start gap-4">
