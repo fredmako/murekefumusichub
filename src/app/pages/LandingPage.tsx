@@ -638,7 +638,7 @@ export const LandingPage = () => {
                     <img
                       src={image.url}
                       alt={image.alt || "Musical instrument"}
-                      className={"h-full w-full object-cover" + (isDarkMode ? " brightness-[0.72] contrast-[1.08] saturate-90" : "")}
+                      className={"h-full w-full object-cover" + (isDark ? " brightness-[0.72] contrast-[1.08] saturate-90" : "")}
                       loading={index === 0 ? "eager" : "lazy"}
                       decoding="async"
                       sizes="(min-width: 768px) 33vw, 100vw"
@@ -661,7 +661,7 @@ export const LandingPage = () => {
       <section className="section-shell texture-fabric motion-reveal relative">
         {pickImageUrl(5) ? (
           <div
-            className={"pointer-events-none absolute right-8 top-10 hidden h-40 w-40 rounded-full bg-cover bg-center blur-[1px] md:block " + (isDarkMode ? "opacity-45" : "opacity-35")}
+            className={"pointer-events-none absolute right-8 top-10 hidden h-40 w-40 rounded-full bg-cover bg-center blur-[1px] md:block " + (isDark ? "opacity-45" : "opacity-35")}
             style={{ backgroundImage: "url(" + (pickImageUrl(5) || "") + ")" }}
             aria-hidden="true"
           />
@@ -682,7 +682,7 @@ export const LandingPage = () => {
               style={{
                 ...(pickImageUrl(index + 3)
                   ? {
-                      backgroundImage: `linear-gradient(to bottom right, ${isDarkMode ? "rgba(8,24,42,0.84), rgba(12,34,58,0.72)" : "rgba(255,255,255,0.78), rgba(255,255,255,0.58)"})`,
+                      backgroundImage: `linear-gradient(to bottom right, ${isDark ? "rgba(8,24,42,0.84), rgba(12,34,58,0.72)" : "rgba(255,255,255,0.78), rgba(255,255,255,0.58)"})`,
                       backgroundSize: "cover",
                       backgroundPosition: "center",
                     }
