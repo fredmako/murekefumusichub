@@ -11,6 +11,7 @@ import { Music, Plus, Trash2, Edit, ImagePlus, FileMusic } from "lucide-react";
 
 interface Composition {
   id: string;
+  category_id?: number | null;
   title: string;
   description: string;
   price: number;
@@ -95,6 +96,7 @@ export default function MyCompositions() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("murekefu_auth_token")}` },
         body: JSON.stringify({
           title: form.title.trim(),
+          category_id: editing?.category_id ?? null,
           description: form.description,
           price: Number.parseFloat(form.price) || 0,
           file_url: editing?.file_url || editing?.pdf_r2_key || null,
