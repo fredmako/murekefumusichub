@@ -1072,6 +1072,16 @@ app.get('/api/admin/compositions', async (c) => {
   return c.json(results);
 });
 
+app.get('/api/admin/arrangements', async (c) => {
+  const admin = await requireAdmin(c);
+  if (admin.error) return c.json({ error: admin.error }, admin.status);
+  const limit = Math.min(Math.max(parseInt(c.req.query('limit') || '1000', 10) || 1000, 1), 2000);
+  const { results } = await c.env.DB.prepare(
+    'SELECT * FROM arrangements WHERE deleted = 0 ORDER BY created_at DESC LIMIT ?'
+  ).bind(limit).all();
+  return c.json(results || []);
+});
+
 app.get('/api/admin/transactions', async (c) => {
   const admin = await requireAdmin(c);
   if (admin.error) return c.json({ error: admin.error }, admin.status);
