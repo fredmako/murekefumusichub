@@ -1836,16 +1836,27 @@ app.post('/api/checkout/submit', async (c) => {
 
   let payload;
   try { payload = await c.req.json(); } catch { payload = {}; }
-  const mpesaCode = String(payload.mpesaCode || '').trim();
+  const mpesaCode = String(payload.mpesaCode || '').trim().toUpperCase().replace(/\\s+/g, '');
   const items = Array.isArray(payload.items) ? payload.items : [];
 
-  if (!mpesaCode) return c.json({ error: 'mpesaCode is required' }, 400);
+  if (!/^[A-Z0-9]{8,20}$/.test(mpesaCode)) {
+    return c.json({ error: 'Invalid M-Pesa transaction code' }, 400);
+  }
   if (!items.length) return c.json({ error: 'No items provided' }, 400);
+
+  // A single M-Pesa transaction must not be reused for another checkout.
+  const { results: duplicateCodes } = await c.env.DB
+    .prepare('SELECT id FROM payment_submissions WHERE mpesa_code = ? LIMIT 1')
+    .bind(mpesaCode)
+    .all();
+  if (duplicateCodes && duplicateCodes.length) {
+    return c.json({ error: 'This M-Pesa transaction code has already been submitted.' }, 409);
+  }
 
   const ids = [...new Set(items.map((i) => i && i.composition_id).filter(Boolean))];
   if (!ids.length) return c.json({ error: 'No composition ids provided' }, 400);
 
-  // Load the real prices from the DB rather than trusting client-sent amounts.
+  // Load the real prices from the database; never trust client-supplied amounts.
   const placeholders = ids.map(() => '?').join(',');
   const { results: comps } = await c.env.DB
     .prepare(
@@ -1864,7 +1875,7 @@ app.post('/api/checkout/submit', async (c) => {
     return c.json({ error: 'Not found or not published', composition_ids: unavailable }, 400);
   }
 
-  // Skip what the buyer already owns or already has pending.
+  // Skip works the buyer already owns or has awaiting approval.
   const { results: existing } = await c.env.DB
     .prepare(
       `SELECT composition_id, status FROM purchases
@@ -1891,7 +1902,6 @@ app.post('/api/checkout/submit', async (c) => {
   }
 
   const batchId = crypto.randomUUID();
-  const currency = 'KES';
   const submitted = [];
   let total = 0;
 
@@ -1899,31 +1909,43 @@ app.post('/api/checkout/submit', async (c) => {
     const comp = compMap.get(compId);
     const amount = Number(comp.price || 0);
     total += amount;
-    const id = crypto.randomUUID();
-    const paymentRef = `${batchId}:${id}`;
+    const purchaseId = crypto.randomUUID();
+    const paymentRef = `${batchId}:${purchaseId}`;
+
     await c.env.DB
       .prepare(
         `INSERT INTO purchases (id, buyer_id, composition_id, price_paid, payment_ref, status, created_at)
          VALUES (?, ?, ?, ?, ?, 'pending', datetime('now'))`
       )
-      .bind(id, user.id, compId, amount, paymentRef)
+      .bind(purchaseId, user.id, compId, amount, paymentRef)
       .run();
-    submitted.push({ id, composition_id: compId, amount, status: 'pending' });
+
+    // Persist each item against the shared checkout batch so the admin approval
+    // and rejection routes can find both the submitted M-Pesa code and purchases.
+    await c.env.DB
+      .prepare(
+        `INSERT INTO payment_submissions
+          (id, checkout_batch_id, buyer_id, composition_id, amount, mpesa_code, status, submitted_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'pending', datetime('now'), datetime('now'), datetime('now'))`
+      )
+      .bind(crypto.randomUUID(), batchId, user.id, compId, amount, mpesaCode)
+      .run();
+
+    submitted.push({ id: purchaseId, composition_id: compId, amount, status: 'pending' });
   }
 
   return c.json({
     success: true,
     checkoutBatchId: batchId,
     totalAmount: total,
-    currency,
+    currency: 'KES',
     mpesa: {
-          businessName: "Murekefu Music Hub",
-          businessNumber: "400200",
-          accountNo: "1227918",
-          paymentUrl: null,
-          instructions:
-            "Pay Bill 400200 with account number 1227918, then enter the confirmation code on the checkout page. An admin must approve before access is granted.",
-        },
+      businessName: 'Murekefu Music Hub',
+      businessNumber: '400200',
+      accountNo: '1227918',
+      paymentUrl: null,
+      instructions: 'Pay Bill 400200 with account number 1227918, then submit your M-Pesa transaction code for review. An administrator must approve before access is granted.',
+    },
     submitted,
     skipped: { alreadyPurchased: [...owned], alreadyPending: [...pending] },
   });
