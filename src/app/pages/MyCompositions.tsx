@@ -87,7 +87,7 @@ export default function MyCompositions() {
     e.preventDefault();
     setSaving(true);
     try {
-      let thumbnailUrl = editing ? (editing.thumbnail_url || editing.thumbnail_r2_key || ) : "";
+      let thumbnailUrl = editing ? (editing.thumbnail_url || editing.thumbnail_r2_key || "") : "";
       let midiUrl = editing ? (editing.midi_url || editing.midi_r2_key || "") : "";
       if (thumbnailFile) thumbnailUrl = await uploadEditAsset(thumbnailFile, "thumbnails");
       if (midiFile) midiUrl = await uploadEditAsset(midiFile, "compositions");
