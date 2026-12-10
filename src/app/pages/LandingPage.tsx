@@ -238,6 +238,58 @@ const performanceVenues = [
 ];
 
 
+// Homepage capability cards. Keep these definitions local to the landing page so
+// the public homepage never depends on a missing runtime/global variable.
+const platformRoles = [
+  {
+    title: "Learners",
+    description: "Enrol in music courses, follow lessons, and track learning progress.",
+    icon: <GraduationCap className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Composers",
+    description: "Publish compositions and arrangements, manage your catalogue, and follow performance.",
+    icon: <Music2 className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Buyers",
+    description: "Discover works, listen to MIDI previews, purchase scores, and access your library.",
+    icon: <LibraryBig className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Administrators",
+    description: "Manage users, review platform activity, and support the music community.",
+    icon: <ShieldCheck className="size-5" aria-hidden="true" />,
+  },
+];
+
+const platformFeatures = [
+  {
+    title: "Preview before you purchase",
+    description: "Listen to MIDI previews so you can make an informed choice before buying a score.",
+    badge: "Marketplace",
+    icon: <Headphones className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Learn and grow",
+    description: "Explore structured music learning and manage your course enrolments.",
+    badge: "Academy",
+    icon: <BookOpen className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "Publish your music",
+    description: "Share original compositions and arrangements with choirs and music buyers.",
+    badge: "Composer studio",
+    icon: <Award className="size-5" aria-hidden="true" />,
+  },
+  {
+    title: "One connected community",
+    description: "Bring learners, composers, buyers, and administrators together in one platform.",
+    badge: "Community",
+    icon: <Users className="size-5" aria-hidden="true" />,
+  },
+];
+
 /* ------------------------------------------------------------------ */
 /* Homepage                                                           */
 /* ------------------------------------------------------------------ */
