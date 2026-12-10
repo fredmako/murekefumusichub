@@ -68,6 +68,19 @@ export const adminService = {
     }
   },
 
+  async fetchArrangements(options?: { limit?: number }) {
+    try {
+      const params = new URLSearchParams();
+      if (options?.limit) params.set("limit", String(options.limit));
+      const endpoint = `/admin/arrangements${params.toString() ? `?${params.toString()}` : ""}`;
+      const arrangements = await apiRequest<any>(endpoint);
+      return ensureArray<any>(arrangements, ["arrangements"]);
+    } catch (err: any) {
+      console.warn("fetchArrangements error:", err);
+      throw err;
+    }
+  },
+
   async fetchTransactions(options?: { limit?: number }) {
     try {
       const params = new URLSearchParams();
