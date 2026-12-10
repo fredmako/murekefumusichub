@@ -84,34 +84,33 @@ export default function MyCompositions() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
     setSaving(true);
     try {
-      let thumbnailUrl = editing.thumbnail_url || editing.thumbnail_r2_key || "";
-      let midiUrl = editing.midi_url || editing.midi_r2_key || "";
+      let thumbnailUrl = editing ? (editing.thumbnail_url || editing.thumbnail_r2_key || ) : "";
+      let midiUrl = editing ? (editing.midi_url || editing.midi_r2_key || "") : "";
       if (thumbnailFile) thumbnailUrl = await uploadEditAsset(thumbnailFile, "thumbnails");
       if (midiFile) midiUrl = await uploadEditAsset(midiFile, "compositions");
-      const response = await fetch(`/api/compositions/${editing.id}`, {
-        method: "PUT",
+      const response = await fetch(editing ? `/api/compositions/${editing.id}` : "/api/compositions", {
+        method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("murekefu_auth_token")}` },
         body: JSON.stringify({
           title: form.title.trim(),
           description: form.description,
           price: Number.parseFloat(form.price) || 0,
-          file_url: editing.file_url || editing.pdf_r2_key || null,
+          file_url: editing?.file_url || editing?.pdf_r2_key || null,
           thumbnail_url: thumbnailUrl || null,
           midi_url: midiUrl || null,
-          is_published: editing.is_published,
+          is_published: editing ? editing.is_published : true,
         }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Update failed");
-      toast.success("Composition updated");
+      if (!response.ok) throw new Error(result.error || (editing ? "Update failed" : "Create failed"));
+      toast.success(editing ? "Composition updated" : "Composition created");
       setDialogOpen(false);
       resetEditor();
       await refresh();
     } catch (error: any) {
-      toast.error(error.message || "Could not update composition");
+      toast.error(error.message || "Could not save composition");
     } finally {
       setSaving(false);
     }
@@ -137,9 +136,9 @@ export default function MyCompositions() {
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setBulkDialogOpen(true)}><Plus className="mr-2 h-4 w-4" /> Bulk PDF Upload</Button>
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetEditor(); }}>
-            <DialogTrigger asChild><Button className="w-full sm:w-auto"><Plus className="mr-2 h-4 w-4" /> New Composition</Button></DialogTrigger>
+            <DialogTrigger asChild><Button className="w-full sm:w-auto" onClick={() => { resetEditor(); }}><Plus className="mr-2 h-4 w-4" /> New Composition</Button></DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
-              <DialogHeader><DialogTitle>Edit Composition</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editing ? "Edit" : "New"} Composition</DialogTitle></DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input placeholder="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required />
                 <Textarea placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
@@ -158,7 +157,7 @@ export default function MyCompositions() {
                     <p className="text-xs text-muted-foreground">Upload a .mid or .midi file to replace or add the MIDI preview.</p>
                   </div>
                 </div>}
-                <Button type="submit" disabled={saving || !editing} className="w-full">{saving ? "Saving changes..." : "Save changes"}</Button>
+                <Button type="submit" disabled={saving || !form.title.trim()} className="w-full">{saving ? "Saving changes..." : "Save changes"}</Button>
               </form>
             </DialogContent>
           </Dialog>
