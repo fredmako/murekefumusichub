@@ -731,8 +731,8 @@ app.put('/api/arrangements/:id', async (c) => {
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
   const body = await c.req.json();
   await c.env.DB.prepare(
-    'UPDATE arrangements SET title = ?, description = ?, category_id = ?, price = ?, file_url = ?, thumbnail_url = ?, is_published = ? WHERE id = ? AND arranger_id = ?'
-  ).bind(body.title, body.description || null, body.category_id || null, body.price || 0, body.file_url || null, body.thumbnail_url || null, body.is_published ? 1 : 0, c.req.param('id'), user.id).run();
+    'UPDATE arrangements SET title = ?, description = ?, category_id = ?, price = ?, file_url = ?, thumbnail_url = ?, midi_url = ?, is_published = ? WHERE id = ? AND arranger_id = ?'
+  ).bind(body.title, body.description || null, body.category_id || null, body.price || 0, body.file_url || null, body.thumbnail_url || null, body.midi_url || null, body.is_published ? 1 : 0, c.req.param('id'), user.id).run();
   return c.json({ success: true });
 });
 
