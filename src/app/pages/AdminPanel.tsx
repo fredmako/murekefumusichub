@@ -87,7 +87,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { adminService } from "@/services/adminService";
 import { compositionService } from "@/services/api";
-import { Link } from "react-router-dom";
 import { PdfFieldExportMenu } from "@/app/components/PdfFieldExportMenu";
 import { supportService, type AdminThreadType } from "@/services/supportService";
 import { getOptimizedProfileImageUrl } from "@/services/profileImageService";
@@ -216,6 +215,7 @@ type AdminTab =
   | "requests"
   | "enrollments"
   | "compositions"
+  | "arrangements"
   | "transactions"
   | "support"
   | "announcements"
@@ -228,6 +228,7 @@ const ADMIN_TAB_LABELS: Record<AdminTab, string> = {
   requests: "Role Requests",
   enrollments: "Enrollments",
   compositions: "Compositions",
+  arrangements: "Arrangements",
   transactions: "Transactions",
   support: "Support",
   announcements: "Announcements",
@@ -278,6 +279,7 @@ export function AdminPanel() {
   // data
   const [users, setUsers] = useState<any[]>([]);
   const [compositions, setCompositions] = useState<any[]>([]);
+  const [arrangements, setArrangements] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
@@ -295,6 +297,7 @@ export function AdminPanel() {
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [usersLoading, setUsersLoading] = useState(false);
   const [compositionsLoading, setCompositionsLoading] = useState(false);
+  const [arrangementsLoading, setArrangementsLoading] = useState(false);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
   const [supportTicketsLoading, setSupportTicketsLoading] = useState(false);
@@ -347,6 +350,7 @@ export function AdminPanel() {
   const [compositionSearchQuery, setCompositionSearchQuery] = useState("");
   const [compositionVerificationFilter, setCompositionVerificationFilter] =
     useState<"all" | "verified" | "unverified">("all");
+  const [arrangementSearchQuery, setArrangementSearchQuery] = useState("");
   const [transactionSearchQuery, setTransactionSearchQuery] = useState("");
   const [transactionStatusFilter, setTransactionStatusFilter] = useState<
     "all" | "approved" | "pending" | "rejected"
@@ -541,6 +545,20 @@ export function AdminPanel() {
     }
   };
 
+  const fetchArrangements = async () => {
+    if (arrangementsLoading) return;
+    setArrangementsLoading(true);
+    try {
+      const data = await adminService.fetchArrangements({ limit: 1000 });
+      setArrangements(ensureArray<any>(data, ["arrangements"]));
+    } catch (error: any) {
+      console.error("[admin] fetch arrangements failed:", error);
+      toast.error(error?.message || "Failed to load arrangements");
+    } finally {
+      setArrangementsLoading(false);
+    }
+  };
+
   const fetchTransactions = async (full = false, force = false) => {
     if (transactionsLoading) return;
     const targetLevel: DataLoadLevel = full ? "full" : "preview";
@@ -685,6 +703,9 @@ export function AdminPanel() {
     }
     if (activeTab === "compositions") {
       void fetchCompositions(true);
+    }
+    if (activeTab === "arrangements") {
+      void fetchArrangements();
     }
     if (activeTab === "transactions") {
       void fetchTransactions(true);
@@ -1063,6 +1084,15 @@ export function AdminPanel() {
       return haystack.includes(query);
     });
   }, [compositions, compositionSearchQuery, compositionVerificationFilter]);
+
+  const filteredArrangements = useMemo(() => {
+    const query = arrangementSearchQuery.trim().toLowerCase();
+    if (!query) return arrangements;
+    return (arrangements || []).filter((arrangement: any) =>
+      [arrangement?.title, arrangement?.description, arrangement?.arranger_id]
+        .filter(Boolean).join(" ").toLowerCase().includes(query),
+    );
+  }, [arrangements, arrangementSearchQuery]);
 
   const filteredTransactions = useMemo(() => {
     const query = transactionSearchQuery.trim().toLowerCase();
@@ -2154,6 +2184,13 @@ export function AdminPanel() {
                       Compositions
                     </Button>
                     <Button
+                      className="w-full justify-start"
+                      variant={activeTab === "arrangements" ? "default" : "outline"}
+                      onClick={() => goToTabFromMobileMenu("arrangements")}
+                    >
+                      Arrangements
+                    </Button>
+                    <Button
                       className="w-full justify-between"
                       variant={activeTab === "transactions" ? "default" : "outline"}
                       onClick={() => goToTabFromMobileMenu("transactions")}
@@ -2531,6 +2568,16 @@ export function AdminPanel() {
                           className={isServiceMenuCollapsed ? "size-4" : "mr-2 size-4"}
                         />
                         {!isServiceMenuCollapsed && "Compositions"}
+                      </Button>
+                      <Button
+                        type="button"
+                        className={sideMenuButtonClass(activeTab === "arrangements")}
+                        onClick={() => setActiveTab("arrangements")}
+                      >
+                        <Music
+                          className={isServiceMenuCollapsed ? "size-4" : "mr-2 size-4"}
+                        />
+                        {!isServiceMenuCollapsed && "Arrangements"}
                       </Button>
                       <Button
                         type="button"
@@ -3763,6 +3810,43 @@ export function AdminPanel() {
                       </TableCell>
                     </TableRow>
                   ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Arrangements */}
+        <TabsContent value="arrangements" className="mt-6">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <CardTitle>All Arrangements</CardTitle>
+                  <CardDescription>Browse and monitor arrangements uploaded by arrangers.</CardDescription>
+                </div>
+                <div className="relative w-full sm:w-80">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={arrangementSearchQuery} onChange={(event) => setArrangementSearchQuery(event.target.value)} placeholder="Search arrangements..." className="pl-9" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table className="min-w-[760px]">
+                <TableHeader><TableRow>
+                  <TableHead>Arrangement</TableHead><TableHead>Arranger ID</TableHead><TableHead>Price</TableHead><TableHead>Files</TableHead><TableHead>Date Added</TableHead><TableHead>Status</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {arrangementsLoading && arrangements.length === 0 && <LoadingTableRow colSpan={6} label="Loading arrangements..." />}
+                  {!arrangementsLoading && filteredArrangements.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center"><p className="text-sm text-muted-foreground">No arrangements match your search.</p></TableCell></TableRow>}
+                  {filteredArrangements.map((arrangement: any) => <TableRow key={arrangement.id}>
+                    <TableCell><div><p className="font-medium">{arrangement.title || "Untitled arrangement"}</p><p className="text-sm text-muted-foreground">{arrangement.description || ""}</p></div></TableCell>
+                    <TableCell><div><p className="font-medium">{users.find((user: any) => user.id === arrangement.arranger_id)?.display_name || "Unknown arranger"}</p><p className="font-mono text-xs text-muted-foreground">{arrangement.arranger_id || "—"}</p></div></TableCell>
+                    <TableCell>{formatKesAmount(Number(arrangement.price || 0))}</TableCell>
+                    <TableCell><div className="flex flex-wrap gap-1"><Badge variant="outline">{arrangement.file_url ? "PDF" : "No PDF"}</Badge><Badge variant="outline">{arrangement.midi_url || arrangement.midi_r2_key ? "MIDI" : "No MIDI"}</Badge><Badge variant="outline">{arrangement.thumbnail_url ? "Thumbnail" : "No thumbnail"}</Badge></div></TableCell>
+                    <TableCell>{formatDateTime(arrangement.created_at) || "—"}</TableCell>
+                    <TableCell><Badge className={arrangement.is_published ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}>{arrangement.is_published ? "Published" : "Draft"}</Badge></TableCell>
+                  </TableRow>)}
                 </TableBody>
               </Table>
             </CardContent>

@@ -731,8 +731,8 @@ app.put('/api/arrangements/:id', async (c) => {
   if (!user) return c.json({ error: 'Unauthorized' }, 401);
   const body = await c.req.json();
   await c.env.DB.prepare(
-    'UPDATE arrangements SET title = ?, description = ?, category_id = ?, price = ?, file_url = ?, thumbnail_url = ?, is_published = ? WHERE id = ? AND arranger_id = ?'
-  ).bind(body.title, body.description || null, body.category_id || null, body.price || 0, body.file_url || null, body.thumbnail_url || null, body.is_published ? 1 : 0, c.req.param('id'), user.id).run();
+    'UPDATE arrangements SET title = ?, description = ?, category_id = ?, price = ?, file_url = ?, thumbnail_url = ?, midi_url = ?, is_published = ? WHERE id = ? AND arranger_id = ?'
+  ).bind(body.title, body.description || null, body.category_id || null, body.price || 0, body.file_url || null, body.thumbnail_url || null, body.midi_url || null, body.is_published ? 1 : 0, c.req.param('id'), user.id).run();
   return c.json({ success: true });
 });
 
@@ -1070,6 +1070,16 @@ app.get('/api/admin/compositions', async (c) => {
   if (admin.error) return c.json({ error: admin.error }, admin.status);
   const { results } = await c.env.DB.prepare('SELECT * FROM compositions ORDER BY created_at DESC').all();
   return c.json(results);
+});
+
+app.get('/api/admin/arrangements', async (c) => {
+  const admin = await requireAdmin(c);
+  if (admin.error) return c.json({ error: admin.error }, admin.status);
+  const limit = Math.min(Math.max(parseInt(c.req.query('limit') || '1000', 10) || 1000, 1), 2000);
+  const { results } = await c.env.DB.prepare(
+    'SELECT * FROM arrangements WHERE deleted = 0 ORDER BY created_at DESC LIMIT ?'
+  ).bind(limit).all();
+  return c.json(results || []);
 });
 
 app.get('/api/admin/transactions', async (c) => {
