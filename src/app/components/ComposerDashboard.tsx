@@ -53,6 +53,7 @@ import { Badge } from "@/app/components/ui/badge";
 import { Input } from "@/app/components/ui/input";
 import { Textarea } from "@/app/components/ui/textarea";
 import UploadWork from "@/app/components/UploadWork";
+import BulkUploadWork from "@/app/components/BulkUploadWork";
 import { DashboardShell } from "@/app/components/DashboardShell";
 import { PdfFieldExportMenu } from "@/app/components/PdfFieldExportMenu";
 import { compositionService, arrangementService } from "@/services/api";
@@ -116,6 +117,7 @@ export function ComposerDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const previousUploadOpen = useRef(false);
@@ -186,6 +188,7 @@ export function ComposerDashboard() {
         ...arrList.map((arr: any) => ({
           ...arr,
           composition_id: arr.id,
+          pdf_url: arr.pdf_url || arr.file_url,
           category_name: "arrangements",
           categories: { name: "arrangements" },
         })),
@@ -593,18 +596,28 @@ export function ComposerDashboard() {
 
     setSaveLoading(true);
     try {
-      await compositionService.update(selectedComposition.id, {
-        title: editForm.title.trim(),
-        description: editForm.description.trim(),
-        price: parsedPrice,
-        price_currency: "KES",
-        is_published: editForm.is_published,
-        difficulty: editForm.difficulty || null,
-        duration: editForm.duration || null,
-        language: editForm.language || null,
-        accompaniment: editForm.accompaniment || null,
-        voice_parts: editForm.voice_parts,
-      });
+      const isArrangement = resolveCategoryName(selectedComposition) === "arrangements";
+      if (isArrangement) {
+        await arrangementService.update(selectedComposition.id, {
+          title: editForm.title.trim(),
+          description: editForm.description.trim(),
+          price: parsedPrice,
+          is_published: editForm.is_published,
+        });
+      } else {
+        await compositionService.update(selectedComposition.id, {
+          title: editForm.title.trim(),
+          description: editForm.description.trim(),
+          price: parsedPrice,
+          price_currency: "KES",
+          is_published: editForm.is_published,
+          difficulty: editForm.difficulty || null,
+          duration: editForm.duration || null,
+          language: editForm.language || null,
+          accompaniment: editForm.accompaniment || null,
+          voice_parts: editForm.voice_parts,
+        });
+      }
 
       toast.success("Composition updated");
       setIsEditOpen(false);
@@ -626,8 +639,10 @@ export function ComposerDashboard() {
 
     setActionLoadingId(composition.id);
     try {
-      await compositionService.delete(composition.id);
-      toast.success("Composition deleted");
+      const isArrangement = resolveCategoryName(composition) === "arrangements";
+      if (isArrangement) await arrangementService.delete(composition.id);
+      else await compositionService.delete(composition.id);
+      toast.success(isArrangement ? "Arrangement deleted" : "Composition deleted");
       await fetchComposerData();
     } catch (error: any) {
       console.error("[composer-dashboard] delete failed:", error);
@@ -641,10 +656,11 @@ export function ComposerDashboard() {
     if (!selectedComposition?.id) return;
 
     try {
-      const latest = (await compositionService.getById(
-        selectedComposition.id,
-      )) as any;
-      const pdfUrl = latest?.pdf_url || selectedComposition.pdf_url;
+      const isArrangement = resolveCategoryName(selectedComposition) === "arrangements";
+      const latest = (isArrangement
+        ? await arrangementService.getById(selectedComposition.id)
+        : await compositionService.getById(selectedComposition.id)) as any;
+      const pdfUrl = latest?.pdf_url || latest?.file_url || selectedComposition.pdf_url;
       if (!pdfUrl) {
         toast.error("No PDF URL found for this composition");
         return;
@@ -661,7 +677,8 @@ export function ComposerDashboard() {
     <DashboardShell
       title={heroTitle}
       description={heroDescription}
-      navItems={[
+      className={isArrangementsView ? "arrangements-workspace" : undefined}
+      navItems={isArrangementsView ? [] : [
         {
           id: "overview",
           label: "Overview",
@@ -684,26 +701,25 @@ export function ComposerDashboard() {
       menuDescription="Use the composer menu to move between overview, listings, and report exports inside this workspace."
       actions={
         <>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => navigate("/messenger")}
-          >
-            Support Messenger
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => jumpToSection("#composer-reports")}
-          >
-            <FileDown className="mr-2 size-4" />
-            Reports
-          </Button>
+          {isArrangementsView ? (
+            <Dialog open={isBulkUploadOpen} onOpenChange={setIsBulkUploadOpen}>
+              <DialogTrigger asChild>
+                <Button type="button" variant="outline" size="sm" className="h-9">
+                  <Plus className="mr-1.5 size-4" /> Bulk PDF
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Bulk upload arrangements</DialogTitle>
+                  <DialogDescription>Upload multiple PDF scores as unpublished drafts.</DialogDescription>
+                </DialogHeader>
+                <BulkUploadWork type="arrangement" onClose={() => setIsBulkUploadOpen(false)} onComplete={() => void fetchComposerData()} />
+              </DialogContent>
+            </Dialog>
+          ) : null}
           <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-2">
+              <Button size="sm" className="h-9 gap-2">
                 <Plus className="size-4" />
                 Upload New {entryLabel}
               </Button>
@@ -953,42 +969,42 @@ export function ComposerDashboard() {
 
         <section
           id="composer-overview"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          className={isArrangementsView ? "grid grid-cols-2 gap-2 sm:gap-3" : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"}
         >
-          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className="texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#0f766e] to-[#0b4a52] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]">
+          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className={isArrangementsView ? "cursor-pointer border border-border/60 bg-card/70 shadow-none" : "texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#0f766e] to-[#0b4a52] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]"}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-white/90">
-                Total Revenue
+              <CardTitle className={isArrangementsView ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-white/90"}>
+                Revenue
               </CardTitle>
-              <DollarSign className="size-5 text-white/95" />
+              <DollarSign className={isArrangementsView ? "size-4 text-muted-foreground" : "size-5 text-white/95"} />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold tracking-tight">
+            <CardContent className={isArrangementsView ? "pt-0 pb-3" : undefined}>
+              <div className={isArrangementsView ? "text-lg font-semibold tracking-tight sm:text-xl" : "text-2xl font-semibold tracking-tight"}>
                 {formatKesAmount(totalRevenue)}
               </div>
-              <p className="mt-1 text-xs text-white/80">From {totalSales} sales</p>
+              <p className={isArrangementsView ? "mt-0.5 text-[11px] text-muted-foreground" : "mt-1 text-xs text-white/80"}>From {totalSales} sales</p>
             </CardContent>
           </Card>
 
-          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className="texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#174f3b] to-[#1f7a59] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]">
+          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className={isArrangementsView ? "cursor-pointer border border-border/60 bg-card/70 shadow-none" : "texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#174f3b] to-[#1f7a59] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]"}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-white/90">
-                Published Works
+              <CardTitle className={isArrangementsView ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-white/90"}>
+                Published
               </CardTitle>
-              <Music className="size-5 text-white/95" />
+              <Music className={isArrangementsView ? "size-4 text-muted-foreground" : "size-5 text-white/95"} />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold tracking-tight">
+            <CardContent className={isArrangementsView ? "pt-0 pb-3" : undefined}>
+              <div className={isArrangementsView ? "text-lg font-semibold tracking-tight sm:text-xl" : "text-2xl font-semibold tracking-tight"}>
                 {publishedCount}
               </div>
-              <p className="mt-1 text-xs text-white/80">
+              <p className={isArrangementsView ? "mt-0.5 text-[11px] text-muted-foreground" : "mt-1 text-xs text-white/80"}>
                 {filteredCompositions.length - publishedCount} draft
                 {filteredCompositions.length - publishedCount === 1 ? "" : "s"}
               </p>
             </CardContent>
           </Card>
 
-          <Card role="button" tabIndex={0} onClick={() => jumpToSection("#composer-reports")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); jumpToSection("#composer-reports"); } }} className="texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#7c4a03] to-[#b45309] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)] sm:col-span-2 xl:col-span-1">
+          {!isArrangementsView ? <Card role="button" tabIndex={0} onClick={() => jumpToSection("#composer-reports")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); jumpToSection("#composer-reports"); } }} className="texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#7c4a03] to-[#b45309] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)] sm:col-span-2 xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-white/90">
                 Average Price
@@ -1004,24 +1020,24 @@ export function ComposerDashboard() {
                 {filteredCompositions.length === 1 ? "" : "s"}
               </p>
             </CardContent>
-          </Card>
+          </Card> : null}
         </section>
 
-        <Card id="composer-listings" ref={compositionsSectionRef} className="lift-card scroll-mt-28 overflow-hidden border border-border/70 bg-card/95 shadow-[0_24px_38px_-32px_rgba(15,23,42,0.85)]">
-          <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/12 via-secondary/20 to-transparent">
+        <Card id="composer-listings" ref={compositionsSectionRef} className={isArrangementsView ? "scroll-mt-24 overflow-hidden border border-border/60 bg-card/80 shadow-none" : "lift-card scroll-mt-28 overflow-hidden border border-border/70 bg-card/95 shadow-[0_24px_38px_-32px_rgba(15,23,42,0.85)]"}>
+          <CardHeader className={isArrangementsView ? "border-b border-border/50 p-3" : "border-b border-border/60 bg-gradient-to-r from-primary/12 via-secondary/20 to-transparent"}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <CardTitle>{activeCategoryTitle}</CardTitle>
-                <CardDescription>{activeCategoryDescription}</CardDescription>
+                <CardTitle className={isArrangementsView ? "text-base" : undefined}>{activeCategoryTitle}</CardTitle>
+                {!isArrangementsView ? <CardDescription>{activeCategoryDescription}</CardDescription> : null}
               </div>
               <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
-                <div className="relative w-full sm:w-72">
+                <div className={isArrangementsView ? "relative w-full sm:w-64" : "relative w-full sm:w-72"}>
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={`Search ${entryLabel.toLowerCase()}s...`}
-                    className="h-10 border-border/70 bg-background/70 pl-9 pr-8 text-sm"
+                    className={isArrangementsView ? "h-9 border-border/70 bg-background/70 pl-9 pr-8 text-sm" : "h-10 border-border/70 bg-background/70 pl-9 pr-8 text-sm"}
                   />
                   {searchQuery ? (
                     <button
@@ -1035,7 +1051,7 @@ export function ComposerDashboard() {
                   ) : null}
                 </div>
                 <Select value={sortMode} onValueChange={(value) => setSortMode(value as typeof sortMode)}>
-                  <SelectTrigger className="h-10 w-full border-border/70 bg-background/70 text-sm sm:w-[190px]">
+                  <SelectTrigger className={isArrangementsView ? "h-9 w-full border-border/70 bg-background/70 text-sm sm:w-[170px]" : "h-10 w-full border-border/70 bg-background/70 text-sm sm:w-[190px]"}>
                     <SelectValue placeholder="Sort listings" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1095,7 +1111,7 @@ export function ComposerDashboard() {
                 </Button>
               </div>
             ) : listingViewMode === "cards" ? (
-              <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className={isArrangementsView ? "divide-y divide-border/50" : "grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3"}>
                 {sortedFilteredCompositions.map((comp) => {
                   const compStats = comp.composition_stats?.[0] || {
                     views: 0,
@@ -1108,6 +1124,22 @@ export function ComposerDashboard() {
                       ? `${description.slice(0, 110)}...`
                       : description;
 
+                  if (isArrangementsView) {
+                    return (
+                      <div key={comp.id} className="flex items-center gap-3 px-3 py-3 sm:px-4">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground"><Music className="size-4" /></div>
+                        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => handleViewComposition(comp)}>
+                          <span className="block truncate text-sm font-medium text-foreground">{comp.title}</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">{formatKesAmount(comp.price)} · {comp.is_published ? "Published" : "Draft"}</span>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <Button variant="ghost" size="icon" className="size-8" title="View" aria-label={`View ${comp.title}`} onClick={() => handleViewComposition(comp)}><Eye className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-8" title="Edit" aria-label={`Edit ${comp.title}`} onClick={() => handleOpenEdit(comp)} disabled={actionLoadingId === comp.id || saveLoading}><Edit className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="size-8" title="Delete" aria-label={`Delete ${comp.title}`} onClick={() => handleDeleteComposition(comp)} disabled={actionLoadingId === comp.id || saveLoading}>{actionLoadingId === comp.id ? <Loader className="size-4 animate-spin" /> : <Trash2 className="size-4 text-destructive" />}</Button>
+                        </div>
+                      </div>
+                    );
+                  }
                   return (
                     <Card
                       key={comp.id}
