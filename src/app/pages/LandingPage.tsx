@@ -269,6 +269,9 @@ const testimonials: Testimonial[] = [
   },
 ];
 
+// Keep homepage enrollment labels aligned with the academy form skill-level options.
+const enrollmentLevels = ["Beginner", "Intermediate", "Advanced"];
+
 const performanceVenues = [
   "Churches & ministry",
   "Corporate events",
