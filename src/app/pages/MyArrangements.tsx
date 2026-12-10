@@ -85,7 +85,7 @@ export default function MyArrangements() {
     e.preventDefault();
     setSaving(true);
     try {
-      let thumbnailUrl = editing ? (editing.thumbnail_url || ) : "";
+      let thumbnailUrl = editing ? (editing.thumbnail_url || "") : "";
       let midiUrl = editing ? (editing.midi_url || editing.midi_r2_key || "") : "";
       if (thumbnailFile) thumbnailUrl = await uploadEditAsset(thumbnailFile, "thumbnails");
       if (midiFile) midiUrl = await uploadEditAsset(midiFile, "arrangements");
