@@ -81,7 +81,6 @@ import { ensureArray } from "@/lib/ensureArray";
 import { formatKesAmount } from "@/lib/currency";
 import { buildApiUrl } from "@/lib/apiBase";
 import { parseAccompanimentList } from "@/lib/compositionMeta";
-import { getOptimizedProfileImageUrl } from "@/services/profileImageService";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                              */
@@ -128,7 +127,6 @@ type SortMode =
 
 type ViewMode = "grid" | "list";
 type ViewSize = "compact" | "comfortable" | "large";
-type ChipId = "all" | "arrangements" | "compositions";
 
 interface MarketplaceV2Props {
   onAddToCart?: (composition: MarketplaceItem) => void;
@@ -174,12 +172,6 @@ const TYPE_OPTIONS = [
 ];
 
 const SAVED_STORAGE_KEY = "murekefu_marketplace_saved";
-
-const CHIPS: Array<{ id: ChipId; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "arrangements", label: "Arrangements" },
-  { id: "compositions", label: "Compositions" },
-];
 
 /* ------------------------------------------------------------------ */
 /* Data mapping                                                       */
@@ -667,7 +659,7 @@ export function MarketplaceV2({ onAddToCart }: MarketplaceV2Props) {
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [activeChip, setActiveChip] = useState<ChipId>("all");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [languageFilter, setLanguageFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -909,15 +901,8 @@ export function MarketplaceV2({ onAddToCart }: MarketplaceV2Props) {
     typeFilter !== "all" ||
     categoryFilter !== "all";
 
-  // Product type chips (Arrangements / Compositions) filter the pool.
-  const chipItems = useMemo(() => {
-    if (activeChip === "all") return sortedItems;
-    if (activeChip === "arrangements") return sortedItems.filter((item) => item.isArrangement);
-    if (activeChip === "compositions") return sortedItems.filter((item) => !item.isArrangement);
-    return sortedItems;
-  }, [sortedItems, activeChip]);
-
-  const showCuratedSections = !hasActiveFilters && activeChip === "all";
+  const chipItems = sortedItems;
+  const showCuratedSections = !hasActiveFilters;
 
   /* -------------------- curated sections -------------------- */
 
@@ -971,13 +956,6 @@ export function MarketplaceV2({ onAddToCart }: MarketplaceV2Props) {
     return chipItems.filter((item) => !used.has(item.id));
   }, [chipItems, featuredItem?.id, popularItems, recentItems]);
 
-  /* -------------------- chip handling -------------------- */
-
-  const handleChipSelect = (chip: ChipId) => {
-    setActiveChip(chip);
-    setSortMode("popular");
-  };
-
   /* -------------------- actions -------------------- */
 
   const handlePreview = (item: MarketplaceItem) => {
@@ -1003,7 +981,6 @@ export function MarketplaceV2({ onAddToCart }: MarketplaceV2Props) {
     setLanguageFilter("all");
     setTypeFilter("all");
     setCategoryFilter("all");
-    setActiveChip("all");
   };
 
   const activeFilterCount =
@@ -1038,11 +1015,6 @@ export function MarketplaceV2({ onAddToCart }: MarketplaceV2Props) {
     </div>
   );
 
-  const avatarUrl = getOptimizedProfileImageUrl(appUser?.avatar_url ?? null, {
-    width: 80,
-    height: 80,
-  });
-
   const totalAvailable = categoryRestricted.length;
   const isDark = mode === "dark";
 
@@ -1050,151 +1022,67 @@ export function MarketplaceV2({ onAddToCart }: MarketplaceV2Props) {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      {/* Thin brand bar */}
       <div className="bg-brand text-primary-foreground">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-xs font-medium sm:px-6">
-          <p className="truncate">
-            Choral arrangements &amp; compositions · Preview before you buy
-          </p>
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-end gap-3 px-4 py-1.5 text-xs font-medium sm:px-6">
           <button
             type="button"
             onClick={() => setMode(isDark ? "light" : "dark")}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold text-white/95 transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
-            aria-label={
-              isDark ? "Switch to light theme" : "Switch to dark theme"
-            }
+            aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
           >
-            {isDark ? (
-              <>
-                <span aria-hidden="true">☀</span> Light
-              </>
-            ) : (
-              <>
-                <span aria-hidden="true">☾</span> Dark
-              </>
-            )}
+            {isDark ? "☀ Light" : "☾ Dark"}
           </button>
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-7xl px-3 pb-28 pt-4 sm:px-6 lg:pb-10">
-        {/* ---------------- HEADER ---------------- */}
-        <header className="rounded-2xl border border-border bg-card/95 p-3 shadow-[0_12px_28px_-28px_rgba(20,43,59,0.35)] backdrop-blur sm:p-4">
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              to="/marketplace"
-              className="flex min-w-0 items-center gap-2"
-              aria-label="Music Hub home"
-            >
-              <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-primary-foreground"
-                aria-hidden="true"
-              >
-                <Music2 className="size-5" />
-              </span>
-              <span className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
-                Music Hub
-              </span>
-            </Link>
-
-            <div className="flex items-center gap-1.5">
+      <div className="mx-auto w-full max-w-7xl px-3 pb-28 pt-3 sm:px-6 lg:pb-10">
+        {/* Compact catalogue controls: global account actions stay in the main navbar. */}
+        <div className="flex min-h-11 items-center justify-end gap-2">
+          {searchOpen || searchTerm ? (
+            <div className="relative min-w-0 flex-1 sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                autoFocus
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && !searchTerm) setSearchOpen(false);
+                }}
+                placeholder="Search arrangements, songs, or arrangers..."
+                className="h-10 rounded-full border-border bg-card pl-9 pr-9 text-sm"
+                aria-label="Search arrangements, songs, or arrangers"
+              />
               <button
                 type="button"
-                onClick={() =>
-                  appUser
-                    ? navigate("/messenger")
-                    : toast.info("Sign in to view notifications.")
-                }
-                className="relative inline-flex size-10 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label="Messages"
+                onClick={() => {
+                  setSearchTerm("");
+                  setSearchOpen(false);
+                }}
+                className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                aria-label="Close search"
               >
-                <Bell className="size-4" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  appUser
-                    ? navigate("/manage-account")
-                    : navigate("/login")
-                }
-                className="flex size-10 items-center justify-center overflow-hidden rounded-full border border-border bg-background text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label="Profile"
-              >
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt="Profile"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <User className="size-4" aria-hidden="true" />
-                )}
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             </div>
-          </div>
-
-          {/* Search bar */}
-          <div className="relative mt-3">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Search arrangements, songs, or arrangers..."
-              className="h-11 rounded-full border-border bg-background pr-10 pl-10 text-sm"
-              aria-label="Search arrangements, songs, or arrangers"
-            />
-            {searchTerm ? (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label="Clear search"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-        </header>
-
-        {/* ---------------- CATEGORY CHIPS ---------------- */}
-        <div className="mt-3 flex items-center gap-2">
-          <div
-            className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            data-h-scroll
-          >
-            {CHIPS.map((chip) => {
-              const active = activeChip === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => handleChipSelect(chip.id)}
-                  aria-pressed={active}
-                  className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                    active
-                      ? "border-brand bg-brand text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Filter & Sort */}
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              aria-label="Open search"
+              title="Search"
+            >
+              <Search className="size-4" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setFilterSheetOpen(true)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label={`Filter and sort, ${activeFilterCount} active filters`}
           >
             <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Filter &amp; Sort</span>
+            <span>Filter</span>
             {activeFilterCount > 0 ? (
               <span className="flex size-4 items-center justify-center rounded-full bg-premium text-[10px] font-bold text-premium-foreground">
                 {activeFilterCount}
