@@ -63,7 +63,7 @@ export function DashboardShell({
   const hasNav = navItems.length > 0;
   const isCompactWorkspace =
     className?.includes("composer-compact-workspace") ||
-    isCompactWorkspace;
+    className?.includes("arrangements-workspace");
   const [activeHash, setActiveHash] = useState(location.hash);
 
   useEffect(() => {
