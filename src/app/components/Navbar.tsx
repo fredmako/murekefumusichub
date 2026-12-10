@@ -142,7 +142,6 @@ export function Navbar({ cart = [] }: NavbarProps) {
   const roles = appUser?.roles || [];
   const isAuthenticated = Boolean(appUser?.id);
 
-  const [notifications, setNotifications] = useState<any[]>([]);
   const [messengerUnreadCount, setMessengerUnreadCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -205,7 +204,6 @@ export function Navbar({ cart = [] }: NavbarProps) {
 
       try {
         const result = await navbarService.fetchNotifications({});
-        setNotifications(ensureArray(result?.notificationItems));
         setMessengerUnreadCount(result?.messengerUnreadCount || 0);
       } catch (err) {
         console.warn(err);
@@ -453,26 +451,6 @@ export function Navbar({ cart = [] }: NavbarProps) {
                     </span>
                   ) : null}
                 </Link>
-              </Button>
-            ) : null}
-
-            {/* Notifications */}
-            {isAuthenticated ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="relative h-10 w-10 rounded-full"
-                aria-label={
-                  notifications.length > 0
-                    ? `Notifications, ${notifications.length} new`
-                    : "Notifications"
-                }
-              >
-                <Bell className="size-4" aria-hidden="true" />
-                {notifications.length > 0 ? (
-                  <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-premium ring-2 ring-background" />
-                ) : null}
               </Button>
             ) : null}
 
