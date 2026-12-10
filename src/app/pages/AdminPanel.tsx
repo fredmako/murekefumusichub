@@ -87,7 +87,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { adminService } from "@/services/adminService";
 import { compositionService } from "@/services/api";
-import { Link } from "react-router-dom";
 import { PdfFieldExportMenu } from "@/app/components/PdfFieldExportMenu";
 import { supportService, type AdminThreadType } from "@/services/supportService";
 import { getOptimizedProfileImageUrl } from "@/services/profileImageService";
