@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   CheckCircle2,
-  Clock3,
   Loader2,
   Smartphone,
   XCircle,
-  ShieldCheck,
   Store,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -40,7 +38,7 @@ type PaymentPhase =
   | "waiting"
   | "checking"
   | "success"
-  | "failed";
+  | "failed"
 
 export function CheckoutPage({
   cart,
@@ -50,32 +48,14 @@ export function CheckoutPage({
   const navigate = useNavigate();
   const { appUser, isLoading } = useAuth();
   const [phone, setPhone] = useState("");
-  const [manualMode, setManualMode] = useState(false);
-const [mpesaCode, setMpesaCode] = useState("");
+  const [mpesaCode, setMpesaCode] = useState("");
   const [manualBatchId, setManualBatchId] = useState<string | null>(null);
+  const [payheroReference, setPayheroReference] = useState<string | null>(null);
+  const [pollInterval, setPollInterval] = useState<ReturnType<typeof setInterval> | null>(null);
   const PAYBILL_BUSINESS = "400200";
   const PAYBILL_ACCOUNT = "1227918";
   const [phase, setPhase] = useState<PaymentPhase>("idle");
-  const [payheroReference, setPayheroReference] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
-  const [pollInterval, setPollInterval] = useState<ReturnType<typeof setInterval> | null>(null);
-
-  const totalAmount = useMemo(
-    () =>
-      cart.reduce(
-        (sum, item) => sum + Number(item.composition.price || 0) * item.quantity,
-        0,
-      ),
-    [cart],
-  );
-
-  useEffect(() => {
-    if (isLoading || appUser) return;
-    persistPostLoginRedirect("/checkout");
-    navigate(buildLoginPath({ nextPath: "/checkout", intent: "purchase" }), {
-      replace: true,
-    });
-  }, [appUser, isLoading, navigate]);
 
   // Cleanup poll on unmount
   useEffect(() => {
@@ -115,6 +95,23 @@ const [mpesaCode, setMpesaCode] = useState("");
     }, 5000);
     setPollInterval(interval);
   }, [onClearCart]);
+
+  const totalAmount = useMemo(
+    () =>
+      cart.reduce(
+        (sum, item) => sum + Number(item.composition.price || 0) * item.quantity,
+        0,
+      ),
+    [cart],
+  );
+
+  useEffect(() => {
+    if (isLoading || appUser) return;
+    persistPostLoginRedirect("/checkout");
+    navigate(buildLoginPath({ nextPath: "/checkout", intent: "purchase" }), {
+      replace: true,
+    });
+  }, [appUser, isLoading, navigate]);
 
   const handlePay = async () => {
     if (!appUser) {
@@ -166,7 +163,7 @@ const [mpesaCode, setMpesaCode] = useState("");
 
       setPhase("waiting");
       setStatusMessage(
-        `Check your phone — a payment prompt has been sent to ${result.phone}. Enter your M-Pesa PIN to complete.`,
+        `Check your phone — a payment prompt has been sent to ${result.phone}. Enter your M-Pesa PIN to complete.`
       );
 
       // Start polling for status
@@ -178,68 +175,7 @@ const [mpesaCode, setMpesaCode] = useState("");
       setPhase("failed");
       setStatusMessage(err?.message || "Payment failed. Please try again.");
     }
-  };
-
-  const startManualStatusPolling = useCallback((batchId: string) => {
-    stopPolling();
-    const interval = setInterval(async () => {
-      try {
-        const rows = await checkoutService.getMyCheckoutStatus();
-        const relevant = rows.filter((row) => String(row.payment_ref || "").startsWith(batchId));
-        if (relevant.length && relevant.every((row) => row.status === "completed")) {
-          stopPolling();
-          setPhase("success");
-          setStatusMessage("Payment approved by admin. Your songs are now available in your library.");
-          onClearCart();
-        } else if (relevant.length && relevant.some((row) => row.status === "rejected")) {
-          stopPolling();
-          setPhase("failed");
-          setStatusMessage("Payment was rejected. Please contact support.");
-        }
-      } catch {
-        // keep polling
-      }
-    }, 6000);
-    setPollInterval(interval);
-  }, [onClearCart]);
-
-  const handleManualSubmit = async () => {
-    if (!appUser) {
-      toast.error("Please sign in to continue");
-      return;
-    }
-    const code = mpesaCode.trim().toUpperCase();
-    if (!/^[A-Z0-9]{8,}$/.test(code)) {
-      toast.error("Enter a valid M-Pesa confirmation code (at least 8 letters/numbers)");
-      return;
-    }
-    if (!cart.length) {
-      toast.error("Your cart is empty");
-      return;
-    }
-    setPhase("initiating");
-    setStatusMessage("Submitting your payment code...");
-    try {
-      const result = await checkoutService.submitManualPayment({
-        mpesaCode: code,
-        items: cart.map((item) => ({ composition_id: item.composition.id })),
-      });
-      const submittedCount = result.submitted?.length || 0;
-      if (!result.success || submittedCount === 0 || !result.checkoutBatchId) {
-        setPhase("failed");
-        setStatusMessage("No new items to purchase. They may already be owned or pending.");
-        return;
-      }
-      setManualBatchId(result.checkoutBatchId);
-      setPhase("waiting");
-      setStatusMessage(`Code ${code} submitted. Pay ${formatKesAmount(result.totalAmount)} to Pay Bill 400200 / account ${PAYBILL_ACCOUNT} if you have not already. Waiting for admin approval — this page updates automatically.`);
-      startManualStatusPolling(result.checkoutBatchId);
-    } catch (err: any) {
-      console.error("[checkout] manual submit error:", err);
-      setPhase("failed");
-      setStatusMessage(err?.message || "Could not submit payment code. Please try again.");
-    }
-  };
+  };;
 
   const handleRetry = () => {
     setPhase("idle");
@@ -259,29 +195,6 @@ const [mpesaCode, setMpesaCode] = useState("");
     );
   }
 
-  const statusTone = (status: string) => {
-    const normalized = String(status || "").toLowerCase();
-    if (normalized === "approved" || normalized === "completed") {
-      return {
-        className:
-          "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200",
-        Icon: CheckCircle2,
-      };
-    }
-    if (normalized === "rejected" || normalized === "failed") {
-      return {
-        className:
-          "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200",
-        Icon: XCircle,
-      };
-    }
-    return {
-      className:
-        "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200",
-      Icon: Clock3,
-    };
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f6fbff] via-white to-[#f5f1ff] p-4 dark:from-[#060f1f] dark:via-[#0a1830] dark:to-[#1b1232] sm:p-6">
       <div className="mx-auto max-w-3xl space-y-6">
@@ -294,6 +207,7 @@ const [mpesaCode, setMpesaCode] = useState("");
           <h1 className="text-2xl font-bold sm:text-3xl">Checkout</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Choose how to pay for your music, then wait for confirmation.
+
           </p>
         </div>
 
@@ -301,7 +215,7 @@ const [mpesaCode, setMpesaCode] = useState("");
         {phase !== "idle" && (
           <Card
             className={
-              phase === "success"
+              phase === "submitted"
                 ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30"
                 : phase === "failed"
                   ? "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30"
@@ -340,31 +254,39 @@ const [mpesaCode, setMpesaCode] = useState("");
         )}
 
         {/* Manual M-Pesa Card */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Store className="size-5 text-emerald-600" />
-                      Pay manually via M-Pesa Pay Bill
-                    </CardTitle>
-                    <CardDescription>
-                      No STK prompt needed. Send the exact total to Pay Bill <strong>{PAYBILL_BUSINESS}</strong> with account number <strong>{PAYBILL_ACCOUNT}</strong>, then enter the confirmation code below. An admin approves the purchase before songs unlock.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/20">
-                      <p className="font-semibold text-emerald-800 dark:text-emerald-200">Payment guidelines</p>
-                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
-                        <li>Open M-Pesa on your phone and choose <strong>Pay Bills</strong>.</li>
-                        <li>Select <strong>Pay Bill</strong> (not Buy Goods and Services).</li>
-                        <li>Enter business number <strong>{PAYBILL_BUSINESS}</strong>.</li>
-                        <li>Enter account number <strong>{PAYBILL_ACCOUNT}</strong>.</li>
-                        <li>Enter the exact total: <strong>{formatKesAmount(totalAmount)}</strong>, then confirm with your PIN.</li>
-                        <li>Enter the M-Pesa confirmation code below and submit.</li>
-                      </ol>
-                      <p className="mt-2 text-xs">Status: pending until an admin verifies the payment. Access is never granted by the code alone.</p>
-                    </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Store className="size-5 text-emerald-600" />
+              Pay manually via M-Pesa Pay Bill
+            </CardTitle>
+            <CardDescription>
+              No STK prompt needed. Send the exact total to Pay Bill
+              <strong>{PAYBILL_BUSINESS}</strong> with account number
+              <strong>{PAYBILL_ACCOUNT}</strong>, then enter the confirmation
+              code below. An admin approves the purchase before songs unlock.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/20">
+              <p className="font-semibold text-emerald-800 dark:text-emerald-200">
+                Payment guidelines
+              </p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+                <li>Open M-Pesa on your phone and choose <strong>Pay Bills</strong>.</li>
+                <li>Select <strong>Pay Bill</strong> (not Buy Goods and Services).</li>
+                <li>Enter business number <strong>{PAYBILL_BUSINESS}</strong>.</li>
+                <li>Enter account number <strong>{PAYBILL_ACCOUNT}</strong>.</li>
+                <li>Enter the exact total: <strong>{formatKesAmount(totalAmount)}</strong>, then confirm with your PIN.</li>
+                <li>Enter the M-Pesa confirmation code below and submit.</li>
+              </ol>
+              <p className="mt-2 text-xs">
+                Status: pending until an admin verifies the payment. Access is
+                never granted by the code alone.
+              </p>
+            </div>
 
-                    <div className="space-y-2">
+            <div className="space-y-2">
               <Label htmlFor="mpesa-code">M-Pesa Confirmation Code</Label>
               <Input
                 id="mpesa-code"
@@ -378,19 +300,28 @@ const [mpesaCode, setMpesaCode] = useState("");
 
             <Button
               onClick={handleManualSubmit}
-              disabled={phase === "initiating" || phase === "waiting" || cart.length === 0 || !mpesaCode.trim()}
+              disabled={
+                phase === "initiating" ||
+                phase === "waiting" ||
+                cart.length === 0 ||
+                !mpesaCode.trim()
+              }
               className="w-full"
               size="lg"
-              variant={manualMode ? "default" : "outline"}
+              variant="outline"
             >
               {phase === "initiating" && !manualBatchId ? (
-                <><Loader2 className="mr-2 size-4 animate-spin" /> Submitting...</>
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" /> Submitting...
+                </>
               ) : (
                 <>Submit M-Pesa code and wait for approval</>
               )}
             </Button>
             {phase === "waiting" && manualBatchId && (
-              <p className="text-center text-xs text-muted-foreground">Reference: {manualBatchId}</p>
+              <p className="text-center text-xs text-muted-foreground">
+                Reference: {manualBatchId}
+              </p>
             )}
           </CardContent>
         </Card>
@@ -403,30 +334,46 @@ const [mpesaCode, setMpesaCode] = useState("");
               Pay with PayHero (STK push)
             </CardTitle>
             <CardDescription>
-              Enter your M-Pesa phone number. You'll receive a payment prompt on your phone.
+              Enter the mobile number you use for M-Pesa and press send. You
+              will get an STK push prompt; approve it with your PIN to pay.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-lg border border-border/70 bg-muted/30 p-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <ShieldCheck className="size-4 text-emerald-600" />
-                <span>Secure payment powered by PayHero</span>
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <p className="text-muted-foreground">Business name</p>
+                  <p className="font-semibold">Murekefu Music Hub</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Paybill number</p>
+                  <p className="font-semibold">400200</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Account number</p>
+                  <p className="font-semibold">1227918</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Amount</p>
+                  <p className="font-semibold">{formatKesAmount(totalAmount)}</p>
+                </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">M-Pesa Phone Number</Label>
+              <Label htmlFor="checkout-phone">M-Pesa Mobile Number</Label>
               <Input
-                id="phone"
+                id="checkout-phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="07XX XXX XXX or 01XX XXX XXX"
-                disabled={phase === "initiating" || phase === "waiting"}
+                placeholder="0712 345 678"
                 inputMode="tel"
+                disabled={phase === "initiating" || phase === "waiting"}
+                autoComplete="tel-national"
                 className="text-lg"
               />
               <p className="text-xs text-muted-foreground">
-                You'll receive an STK push prompt on this number. Enter your M-Pesa PIN to authorize.
+                Use the number you use for M-Pesa. We send the STK prompt here.
               </p>
             </div>
 
@@ -436,7 +383,7 @@ const [mpesaCode, setMpesaCode] = useState("");
                   className="w-full"
                   onClick={() => navigate("/buyer", { replace: true })}
                 >
-                  Go to My Library
+                  View My Purchases
                 </Button>
                 <Button
                   variant="outline"
@@ -456,41 +403,23 @@ const [mpesaCode, setMpesaCode] = useState("");
                 disabled={
                   phase === "initiating" ||
                   phase === "waiting" ||
-                  cart.length === 0
+                  cart.length === 0 ||
+                  !phone.trim()
                 }
                 className="w-full"
                 size="lg"
               >
-                {phase === "initiating" ? (
+                {phase === "initiating" || phase === "waiting" ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
-                    Initiating...
-                  </>
-                ) : phase === "waiting" ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                    Waiting for payment...
+                    {phase === "initiating" ? "Initiating..." : "Waiting for PIN..."}
                   </>
                 ) : (
                   <>
                     <Smartphone className="mr-2 size-4" />
-                    Pay {formatKesAmount(totalAmount)}
+                    Send STK Push
                   </>
                 )}
-              </Button>
-            )}
-
-            {phase === "waiting" && (
-              <Button
-                variant="ghost"
-                className="w-full text-sm"
-                onClick={() => {
-                  stopPolling();
-                  setPhase("idle");
-                  setStatusMessage("");
-                }}
-              >
-                Cancel Payment
               </Button>
             )}
           </CardContent>
@@ -537,7 +466,11 @@ const [mpesaCode, setMpesaCode] = useState("");
                         size="sm"
                         className="h-6 px-1 text-xs text-destructive"
                         onClick={() => onRemoveFromCart(item.composition.id)}
-                        disabled={phase === "initiating" || phase === "waiting"}
+                        disabled={
+                          phase === "initiating" ||
+                          phase === "waiting" ||
+                          phase === "submitted"
+                        }
                       >
                         Remove
                       </Button>

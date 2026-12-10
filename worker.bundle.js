@@ -3400,9 +3400,11 @@ app.post("/api/checkout/submit", async (c) => {
   } catch {
     payload = {};
   }
-  const mpesaCode = String(payload.mpesaCode || "").trim();
+  const mpesaCode = String(payload.mpesaCode || "").trim().toUpperCase().replace(/\s+/g, "");
   const items = Array.isArray(payload.items) ? payload.items : [];
-  if (!mpesaCode) return c.json({ error: "mpesaCode is required" }, 400);
+  if (!/^[A-Z0-9]{8,20}$/.test(mpesaCode)) {
+    return c.json({ error: "Invalid M-Pesa transaction code" }, 400);
+  }
   if (!items.length) return c.json({ error: "No items provided" }, 400);
   const ids = [...new Set(items.map((i) => i && i.composition_id).filter(Boolean))];
   if (!ids.length) return c.json({ error: "No composition ids provided" }, 400);
@@ -3448,7 +3450,7 @@ app.post("/api/checkout/submit", async (c) => {
     const amount = Number(comp.price || 0);
     total += amount;
     const id = crypto.randomUUID();
-    const paymentRef = `${batchId}:${id}`;
+    const paymentRef = mpesaCode;
     await c.env.DB.prepare(
       `INSERT INTO purchases (id, buyer_id, composition_id, price_paid, payment_ref, status, created_at)
          VALUES (?, ?, ?, ?, ?, 'pending', datetime('now'))`
@@ -3461,11 +3463,11 @@ app.post("/api/checkout/submit", async (c) => {
     totalAmount: total,
     currency,
     mpesa: {
-      businessName: "Mureke Fumusi Hub",
-      businessNumber: null,
-      accountNo: null,
+      businessName: "Murekefu Music Hub",
+      businessNumber: "400200",
+      accountNo: "1227918",
       paymentUrl: null,
-      instructions: "Send the total to the published M-Pesa number, then enter the confirmation code on the checkout page."
+      instructions: "Pay using Paybill 400200 and account 1227918, then submit your M-Pesa transaction code for review."
     },
     submitted,
     skipped: { alreadyPurchased: [...owned], alreadyPending: [...pending] }

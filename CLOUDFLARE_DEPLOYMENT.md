@@ -22,6 +22,8 @@ configure a separate static-site rewrite or a separate backend service.
 
 Set the following in **Workers & Pages → Settings → Variables and Secrets**.
 Values without the `VITE_` prefix are server-only Worker secrets.
+The GitHub Actions deployment workflow deploys the Worker without uploading or
+replacing these runtime secrets; configure them in the Cloudflare dashboard.
 
 ### Required
 

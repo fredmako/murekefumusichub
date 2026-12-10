@@ -1,4 +1,4 @@
-﻿/**
+/**
  * LandingPage — the public homepage of Murekefu Music Hub.
  *
  * Sections (10, in the order the product uses them):
@@ -237,7 +237,6 @@ const performanceVenues = [
   "Festive & Christmas events",
 ];
 
-const enrollmentLevels = ["Beginner", "Intermediate", "Advanced"];
 
 /* ------------------------------------------------------------------ */
 /* Homepage                                                           */
@@ -447,6 +446,187 @@ export const LandingPage = () => {
           </div>
         </div>
 
+        <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+          <Card
+            className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
+            style={{
+              backgroundImage: "linear-gradient(145deg, #0b3f45)",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}>
+            <CardContent className="p-6 sm:p-8">
+              <span className="soft-kicker bg-card/70">Role-Based Product Design</span>
+              <h3 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
+                One connected platform for learning, creating, buying, and managing
+              </h3>
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+                Murekefu Music Hub now goes beyond discovery. It supports learners
+                who are enrolling and studying, composers publishing music,
+                buyers previewing and purchasing, and admins keeping the whole
+                system organized.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium text-muted-foreground">
+                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
+                  Learner dashboard
+                </span>
+                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
+                  Community messenger
+                </span>
+                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
+                  MIDI preview
+                </span>
+                <span className="rounded-full border border-border/70 bg-card/75 px-3 py-1">
+                  Admin reporting
+                </span>
+              </div>
+
+              <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                {platformRoles.map((role, index) => (
+                  <div
+                    key={role.title}
+                    className="rounded-2xl border border-border/70 bg-card/70 p-4 backdrop-blur-sm"
+                    style={{ animationDelay: index * 90 + 'ms' }}
+                  >
+                    <div className="mb-3 inline-flex rounded-full bg-primary/10 p-2">
+                      {role.icon}
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">{role.title}</p>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      {role.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {platformFeatures.map((feature, index) => (
+              <Card
+                key={feature.title}
+                className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
+                style={{
+                  backgroundImage: "linear-gradient(150deg, #0b3f45)",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  animationDelay: index * 80 + 'ms',
+                }}
+                >
+                  <CardContent className="p-5 sm:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="inline-flex rounded-full bg-primary/10 p-2">
+                        {feature.icon}
+                      </div>
+                      <span className="rounded-full border border-border/70 bg-card/70 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        {feature.badge}
+                      </span>
+                    </div>
+                  <h3 className="mt-4 text-lg font-semibold text-foreground">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    {feature.description}
+                  </p>
+                  </CardContent>
+                </Card>
+            ))}
+          </div>
+        </div>
+
+      <section className="section-shell motion-reveal pt-2">
+        <div className="mb-8">
+          <span className="soft-kicker">Instrument Focus</span>
+          <h2 className="section-title">Visuals centered on instruments</h2>
+          <p className="section-copy">
+            We prioritize instrument-rich imagery so the page reflects practice,
+            composition, and performance craft.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            { title: "Keys & Harmony", idx: 9 },
+            { title: "Strings & Texture", idx: 10 },
+            { title: "Rhythm & Brass", idx: 11 },
+          ].map((item, index) => {
+            const image = pickImage(item.idx);
+            return (
+              <Card
+                key={item.title}
+                className="lift-card motion-reveal texture-speckle overflow-hidden border-border/70"
+                style={{ animationDelay: index * 120 + 'ms' }}
+              >
+                <div className="aspect-[4/3] w-full bg-muted">
+                  {image ? (
+                    <img
+                      src={image.url}
+                      alt={image.alt || "Musical instrument"}
+                      className={"h-full w-full object-cover" + (isDarkMode ? " brightness-[0.72] contrast-[1.08] saturate-90" : "")}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      decoding="async"
+                      sizes="(min-width: 768px) 33vw, 100vw"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                      Curated music visual
+                    </div>
+                  )}
+                </div>
+                <CardContent className="p-4">
+                  <p className="text-sm font-semibold">{item.title}</p>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="section-shell texture-fabric motion-reveal relative">
+        {pickImageUrl(5) ? (
+          <div
+            className={"pointer-events-none absolute right-8 top-10 hidden h-40 w-40 rounded-full bg-cover bg-center blur-[1px] md:block " + (isDarkMode ? "opacity-45" : "opacity-35")}
+            style={{ backgroundImage: "url(" + (pickImageUrl(5) || "") + ")" }}
+            aria-hidden="true"
+          />
+        ) : null}
+        <div className="mb-10">
+          <span className="soft-kicker">Why Us</span>
+          <h2 className="section-title">A structured path to musical excellence</h2>
+          <p className="section-copy">
+            Clear curriculum, strong coaching, and practical outcomes for both
+            individuals and ensembles.
+          </p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {highlights.map((highlight, index) => (
+            <Card
+              key={highlight.title}
+              className="lift-card motion-reveal texture-speckle"
+              style={{
+                ...(pickImageUrl(index + 3)
+                  ? {
+                      backgroundImage: `linear-gradient(to bottom right, ${isDarkMode ? "rgba(8,24,42,0.84), rgba(12,34,58,0.72)" : "rgba(255,255,255,0.78), rgba(255,255,255,0.58)"})`,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }
+                  : {}),
+                animationDelay: index * 100 + 'ms',
+              }}
+              >
+                <CardContent className="p-6">
+                  <div className="mb-4 inline-flex rounded-full bg-primary/10 p-2">
+                    {highlight.icon}
+                  </div>
+                  <h3 className="text-xl font-semibold">{highlight.title}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {highlight.description}
+                  </p>
+                </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map((category, index) => (
             <Card
@@ -493,7 +673,7 @@ export const LandingPage = () => {
                     </Link>
                   </Button>
                   <span className="sr-only">
-                    {`Open ${category.title}`}
+                    {("Open " + category.title)}
                   </span>
                 </div>
               </CardContent>
@@ -832,13 +1012,9 @@ export const LandingPage = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedTestimonial(index)}
-                  aria-label={`Show testimonial from ${item.author}`}
+                  aria-label={"Show testimonial from " + item.author}
                   aria-pressed={index === selectedTestimonial % testimonials.length}
-                  className={`flex size-9 items-center justify-center rounded-full border text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                    index === selectedTestimonial % testimonials.length
-                      ? "border-brand bg-brand text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-                  }`}
+                  className={"flex size-9 items-center justify-center rounded-full border text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none " + (index === selectedTestimonial % testimonials.length ? "border-brand bg-brand text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground")}
                 >
                   {index + 1}
                 </button>
@@ -944,11 +1120,7 @@ export const LandingPage = () => {
                   aria-describedby={
                     newsletterState === "error" ? "newsletter-error" : undefined
                   }
-                  className={`h-12 w-full rounded-full border bg-background px-5 text-sm shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                    newsletterState === "error"
-                      ? "border-destructive"
-                      : "border-border"
-                  }`}
+                  className={"h-12 w-full rounded-full border bg-background px-5 text-sm shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring " + (newsletterState === "error" ? "border-destructive" : "border-border")}
                 />
                 {newsletterState === "error" ? (
                   <p
