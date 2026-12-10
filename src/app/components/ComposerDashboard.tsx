@@ -77,6 +77,7 @@ interface CompositionWithStats {
   accompaniment?: string;
   voice_parts?: string[];
   pdf_url?: string;
+  thumbnail_url?: string | null;
   category_id?: number | null;
   categories?: { name?: string | null } | null;
   category_name?: string | null;
@@ -754,6 +755,12 @@ export function ComposerDashboard() {
       }
     >
 
+        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Composer work categories">
+          <Button type="button" size="sm" variant={activeCategory === "arrangements" ? "secondary" : "outline"} className="h-9 shrink-0 rounded-full px-4" onClick={() => navigate("/composer?tab=arrangements")} aria-pressed={activeCategory === "arrangements"}>Arrangements</Button>
+          <Button type="button" size="sm" variant={activeCategory === "compositions" ? "secondary" : "outline"} className="h-9 shrink-0 rounded-full px-4" onClick={() => navigate("/composer?tab=compositions")} aria-pressed={activeCategory === "compositions"}>Compositions</Button>
+          <Button type="button" size="sm" variant={activeCategory === "all" ? "secondary" : "outline"} className="h-9 shrink-0 rounded-full px-4" onClick={() => navigate("/composer")} aria-pressed={activeCategory === "all"}>All works</Button>
+        </div>
+
         <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
           <DialogContent className="border-border/70 bg-card/95 sm:max-w-2xl">
             <DialogHeader>
@@ -1133,11 +1140,17 @@ export function ComposerDashboard() {
 
                   if (isCompactWorkspace) {
                     return (
-                      <div key={comp.id} className="flex items-center gap-3 px-3 py-3 sm:px-4">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground"><Music className="size-4" /></div>
+                      <div key={comp.id} className="group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/25 sm:gap-4 sm:px-4">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/60 text-muted-foreground sm:size-14">
+                          {comp.thumbnail_url ? <img src={comp.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Music className="size-5" />}
+                        </div>
                         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => handleViewComposition(comp)}>
-                          <span className="block truncate text-sm font-medium text-foreground">{comp.title}</span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">{formatKesAmount(comp.price)} · {comp.is_published ? "Published" : "Draft"}</span>
+                          <span className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span className="max-w-full truncate text-sm font-semibold text-foreground">{comp.title}</span>
+                            <Badge variant={comp.is_published ? "default" : "secondary"} className="shrink-0 text-[10px]">{comp.is_published ? "Published" : "Draft"}</Badge>
+                          </span>
+                          <span className="mt-1 block truncate text-xs text-muted-foreground">{descriptionPreview}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">{formatKesAmount(comp.price)} <span aria-hidden="true">·</span> {compStats.views} views <span aria-hidden="true">·</span> {compStats.purchases} purchases</span>
                         </button>
                         <div className="flex shrink-0 items-center gap-0.5">
                           <Button variant="ghost" size="icon" className="size-8" title="View" aria-label={`View ${comp.title}`} onClick={() => handleViewComposition(comp)}><Eye className="size-4" /></Button>
@@ -1153,20 +1166,17 @@ export function ComposerDashboard() {
                       className="border-border/60 bg-background/65 shadow-[0_18px_30px_-26px_rgba(15,23,42,0.7)]"
                     >
                       <CardContent className="p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-base font-semibold text-foreground">
-                              {comp.title}
-                            </p>
-                            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                              {descriptionPreview}
-                            </p>
+                        <div className="flex items-start gap-3">
+                          <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/60 text-muted-foreground">
+                            {comp.thumbnail_url ? <img src={comp.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Music className="size-5" />}
                           </div>
-                          <Badge
-                            variant={comp.is_published ? "default" : "secondary"}
-                          >
-                            {comp.is_published ? "Published" : "Draft"}
-                          </Badge>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="min-w-0 truncate text-base font-semibold text-foreground">{comp.title}</p>
+                              <Badge variant={comp.is_published ? "default" : "secondary"} className="shrink-0">{comp.is_published ? "Published" : "Draft"}</Badge>
+                            </div>
+                            <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">{descriptionPreview}</p>
+                          </div>
                         </div>
 
                         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
