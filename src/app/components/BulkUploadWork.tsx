@@ -7,7 +7,8 @@ import { Textarea } from "@/app/components/ui/textarea";
 import { toast } from "sonner";
 
 type UploadStatus = "queued" | "uploading" | "done" | "failed";
-interface UploadItem { id: string; file: File; title: string; description: string; price: string; status: UploadStatus; error?: string; }
+const MAX_PDF_BYTES = 10 * 1024 * 1024; // Matches the Cloudflare Worker upload limit.
+interface UploadItem { id: string; file: File; title: string; description: string; price: string; status: UploadStatus; error?: string; uploadedUrl?: string; }
 
 interface Props { type: "composition" | "arrangement"; onComplete?: () => void; onClose?: () => void; }
 
@@ -21,12 +22,16 @@ export default function BulkUploadWork({ type, onComplete, onClose }: Props) {
 
   const addFiles = (files: FileList | null) => {
     if (!files) return;
-    const valid = Array.from(files).filter(file => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
-    const invalid = files.length - valid.length;
+    const selected = Array.from(files);
+    const valid = selected.filter(file => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+    const invalid = selected.length - valid.length;
+    const oversized = valid.filter(file => file.size > MAX_PDF_BYTES);
+    const accepted = valid.filter(file => file.size <= MAX_PDF_BYTES);
     if (invalid) toast.error(`${invalid} non-PDF file(s) were skipped`);
+    if (oversized.length) toast.error(`${oversized.length} PDF(s) exceed the 10 MB upload limit and were skipped`);
     setItems(current => {
       const existing = new Set(current.map(x => `${x.file.name}:${x.file.size}:${x.file.lastModified}`));
-      const added = valid.filter(f => !existing.has(`${f.name}:${f.size}:${f.lastModified}`)).map(file => ({
+      const added = accepted.filter(f => !existing.has(`${f.name}:${f.size}:${f.lastModified}`)).map(file => ({
         id: crypto.randomUUID(), file, title: file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "),
         description: "", price: defaultPrice, status: "queued" as UploadStatus,
       }));
@@ -43,12 +48,18 @@ export default function BulkUploadWork({ type, onComplete, onClose }: Props) {
     if (!item.title.trim()) throw new Error("A title is required.");
     if (!Number.isFinite(price) || price < 0) throw new Error("Enter a valid non-negative price.");
 
-    const form = new FormData();
-    form.append("file", item.file);
-    form.append("type", type);
-    const upload = await fetch("/api/upload/work", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
-    const uploadData = await upload.json().catch(() => ({}));
-    if (!upload.ok || !uploadData.url) throw new Error(uploadData.error || "PDF upload failed.");
+    let fileUrl = item.uploadedUrl;
+    if (!fileUrl) {
+      const form = new FormData();
+      form.append("file", item.file);
+      form.append("type", type);
+      const upload = await fetch("/api/upload/work", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+      const uploadData = await upload.json().catch(() => ({}));
+      if (!upload.ok || !uploadData.url) throw new Error(uploadData.error || "PDF upload failed.");
+      fileUrl = uploadData.url;
+      // Retain the uploaded file URL if record creation fails, so retrying does not upload it twice.
+      patch(item.id, { uploadedUrl: fileUrl });
+    }
 
     const endpoint = type === "arrangement" ? "/api/arrangements" : "/api/compositions";
     const create = await fetch(endpoint, {
@@ -58,7 +69,7 @@ export default function BulkUploadWork({ type, onComplete, onClose }: Props) {
         title: item.title.trim(),
         description: item.description.trim() || defaultDescription.trim() || null,
         price,
-        file_url: uploadData.url,
+        file_url: fileUrl,
         is_published: false,
       }),
     });
@@ -71,17 +82,20 @@ export default function BulkUploadWork({ type, onComplete, onClose }: Props) {
     const queue = items.filter(x => retryOnly ? x.status === "failed" : x.status === "queued" || x.status === "failed");
     if (!queue.length) return;
     setBusy(true);
+    let successful = 0;
     for (const item of queue) {
       patch(item.id, { status: "uploading", error: undefined });
       try {
         await uploadOne(item);
+        successful += 1;
         patch(item.id, { status: "done" });
       } catch (error) {
         patch(item.id, { status: "failed", error: error instanceof Error ? error.message : "Upload failed" });
       }
     }
     setBusy(false);
-    toast.success("Upload queue finished. Successful items were saved as unpublished drafts.");
+    if (successful > 0) toast.success(`${successful} item(s) saved as unpublished drafts${failed > 0 ? "; check failed items and retry" : ""}.`);
+    else toast.error("No items were saved. Review the errors and retry.");
     onComplete?.();
   };
 
