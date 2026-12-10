@@ -430,7 +430,8 @@ export function ComposerDashboard() {
         : "Track performance across your catalog.";
   const isArrangementsView = activeCategory === "arrangements";
   const isCompositionsView = activeCategory === "compositions";
-  const isCompactWorkspace = isArrangementsView || isCompositionsView;
+  // Composer Studio and its category views share the same compact workspace layout.
+  const isCompactWorkspace = true;
   const heroTitle = isArrangementsView
     ? "My Arrangements"
     : isCompositionsView
