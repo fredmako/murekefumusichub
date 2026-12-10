@@ -312,6 +312,7 @@ function ItemCard({
   onToggleSaved,
   onPreview,
   onView,
+  onCheckout,
   layout = "grid",
 }: {
   item: MarketplaceItem;
