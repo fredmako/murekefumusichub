@@ -501,7 +501,7 @@ export function Navbar({ cart = [] }: NavbarProps) {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="flex flex-col gap-0.5 py-2">
                   <span className="text-sm font-semibold">
-                    {appUser?.displayName || "Murekefu account"}
+                    {appUser?.display_name || appUser?.email || "Murekefu account"}
                   </span>
                   <span className="text-xs font-normal text-muted-foreground">
                     {appUser?.email || "Signed in"}

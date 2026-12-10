@@ -61,6 +61,7 @@ import { toast } from "sonner";
 import { buildLoginPath, persistPostLoginRedirect } from "@/lib/authRedirect";
 import { formatKesAmount } from "@/lib/currency";
 import { exportTableReportToPdf } from "@/lib/pdfReports";
+import { useIsMobile } from "@/app/components/ui/use-mobile";
 
 interface CompositionWithStats {
   id: string;
@@ -114,6 +115,7 @@ const COMPOSER_SALES_REPORT_FIELDS = [
 
 export function ComposerDashboard() {
   const { appUser, isLoading: authLoading } = useAuth();
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -148,6 +150,9 @@ export function ComposerDashboard() {
   const [listingViewMode, setListingViewMode] = useState<"table" | "cards">(
     "table",
   );
+  useEffect(() => {
+    if (isMobile) setListingViewMode("cards");
+  }, [isMobile]);
   const [sortMode, setSortMode] = useState<
     "newest" | "oldest" | "title" | "price-low" | "price-high" | "views" | "purchases"
   >("newest");
