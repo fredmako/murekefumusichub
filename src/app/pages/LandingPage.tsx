@@ -71,6 +71,31 @@ import strings from "@/app/components/images/ensemble-strings.jpg";
 import sax from "@/app/components/images/ensemble-sax.jpg";
 import liveband from "@/app/components/images/ensemble-liveband.jpg";
 
+/**
+ * Local, bundled homepage imagery. These helpers intentionally use imported
+ * assets so the landing page does not depend on an undefined global image API.
+ */
+const landingImageLibrary: Record<number, { url: string; alt: string }> = {
+  3: { url: choir, alt: "Choir rehearsing together" },
+  4: { url: brass, alt: "Brass ensemble performing" },
+  5: { url: strings, alt: "String ensemble rehearsing" },
+  6: { url: sax, alt: "Saxophone player preparing a performance" },
+  7: { url: liveband, alt: "Live band performing on stage" },
+  8: { url: choir, alt: "Choir rehearsing together" },
+  9: { url: choir, alt: "Choir rehearsing together" },
+  10: { url: strings, alt: "String ensemble rehearsing" },
+  11: { url: brass, alt: "Brass ensemble performing" },
+};
+
+function pickImage(index: number) {
+  return landingImageLibrary[index] ?? null;
+}
+
+function pickImageUrl(index: number) {
+  return landingImageLibrary[index]?.url ?? null;
+}
+
+
 /* ------------------------------------------------------------------ */
 /* Static content (copy only — no invented products, prices or people) */
 /* ------------------------------------------------------------------ */
