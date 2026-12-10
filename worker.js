@@ -1677,7 +1677,7 @@ app.post('/api/admin/payment-submissions/:submissionId/reject', async (c) => {
   const batchId = submission.checkout_batch_id || submission.payment_ref;
   if (batchId) {
     await c.env.DB
-      .prepare(`UPDATE purchases SET status = 'pending', updated_at = ?
+      .prepare(`UPDATE purchases SET status = 'rejected', updated_at = ?
                 WHERE payment_ref LIKE ? AND buyer_id = ?`)
       .bind(new Date().toISOString(), `${batchId}%`, submission.buyer_id)
       .run();
