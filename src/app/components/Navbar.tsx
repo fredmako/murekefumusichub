@@ -75,7 +75,7 @@ interface DashboardLink {
   icon: typeof LayoutDashboard;
 }
 
-const MARKETPLACE_NAV: NavItem[] = [
+const MUSIC_NAV: NavItem[] = [
   {
     label: "Compositions",
     path: "/marketplace/compositions",
@@ -87,12 +87,6 @@ const MARKETPLACE_NAV: NavItem[] = [
     path: "/marketplace/arrangements",
     icon: LibraryBig,
     description: "Choir and ensemble versions",
-  },
-  {
-    label: "Marketplace",
-    path: "/marketplace",
-    icon: ShoppingBag,
-    description: "Browse everything",
   },
 ];
 
@@ -125,9 +119,6 @@ const INFO_NAV: NavItem[] = [
 
 const isActivePath = (pathname: string, target: string) => {
   if (pathname === target) return true;
-  if (target === "/marketplace") {
-    return pathname.startsWith("/marketplace/");
-  }
   return false;
 };
 
@@ -268,23 +259,23 @@ export function Navbar({ cart = [] }: NavbarProps) {
               Home
             </Link>
 
-            {/* Marketplace dropdown */}
+            {/* Music dropdown */}
             <DropdownMenu open={infoOpen} onOpenChange={setInfoOpen}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    MARKETPLACE_NAV.some((item) => isActivePath(pathname, item.path))
+                    MUSIC_NAV.some((item) => isActivePath(pathname, item.path))
                       ? "bg-accent text-brand-strong"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
-                  Market
+                  Music
                   <ChevronDown className="size-3.5" aria-hidden="true" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
-                <DropdownMenuLabel>Choral marketplace</DropdownMenuLabel>
+                <DropdownMenuLabel>Browse music</DropdownMenuLabel>
                 {MARKETPLACE_NAV.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -550,7 +541,7 @@ export function Navbar({ cart = [] }: NavbarProps) {
                     Murekefu Music Hub
                   </SheetTitle>
                   <SheetDescription>
-                    Marketplace, academy and your account.
+                    Music, academy and your account.
                   </SheetDescription>
                 </SheetHeader>
 
