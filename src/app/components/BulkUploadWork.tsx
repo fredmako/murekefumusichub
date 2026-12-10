@@ -83,6 +83,7 @@ export default function BulkUploadWork({ type, onComplete, onClose }: Props) {
     if (!queue.length) return;
     setBusy(true);
     let successful = 0;
+    let failureCount = 0;
     for (const item of queue) {
       patch(item.id, { status: "uploading", error: undefined });
       try {
@@ -90,11 +91,12 @@ export default function BulkUploadWork({ type, onComplete, onClose }: Props) {
         successful += 1;
         patch(item.id, { status: "done" });
       } catch (error) {
+        failureCount += 1;
         patch(item.id, { status: "failed", error: error instanceof Error ? error.message : "Upload failed" });
       }
     }
     setBusy(false);
-    if (successful > 0) toast.success(`${successful} item(s) saved as unpublished drafts${failed > 0 ? "; check failed items and retry" : ""}.`);
+    if (successful > 0) toast.success(`${successful} item(s) saved as unpublished drafts${failureCount > 0 ? "; check failed items and retry" : ""}.`);
     else toast.error("No items were saved. Review the errors and retry.");
     onComplete?.();
   };
