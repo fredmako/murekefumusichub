@@ -100,7 +100,7 @@ export default function MyArrangements() {
           file_url: editing?.file_url || null,
           thumbnail_url: thumbnailUrl || null,
           midi_url: midiUrl || null,
-          is_published: editing ? editing.is_published : true,
+          is_published: editing ? editing.is_published : false,
         }),
       });
       const result = await response.json().catch(() => ({}));
