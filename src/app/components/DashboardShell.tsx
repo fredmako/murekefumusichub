@@ -61,6 +61,9 @@ export function DashboardShell({
   const location = useLocation();
   const navigate = useNavigate();
   const hasNav = navItems.length > 0;
+  const isCompactWorkspace =
+    className?.includes("composer-compact-workspace") ||
+    isCompactWorkspace;
   const [activeHash, setActiveHash] = useState(location.hash);
 
   useEffect(() => {
@@ -170,19 +173,19 @@ export function DashboardShell({
 
   return (
     <section className={`dashboard-shell ${className || ""}`}>
-      <div className={className?.includes("arrangements-workspace") ? "space-y-3" : "space-y-6"}>
+      <div className={isCompactWorkspace ? "space-y-3" : "space-y-6"}>
         <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            {!className?.includes("arrangements-workspace") ? (
+            {!isCompactWorkspace ? (
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 Dashboard
               </p>
             ) : null}
-            <h1 className={className?.includes("arrangements-workspace") ? "text-xl font-semibold tracking-tight sm:text-2xl" : "mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"}>
+            <h1 className={isCompactWorkspace ? "text-xl font-semibold tracking-tight sm:text-2xl" : "mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"}>
               {title}
             </h1>
             {description ? (
-              <p className={className?.includes("arrangements-workspace") ? "mt-1 max-w-2xl text-xs text-muted-foreground" : "mt-2 max-w-2xl text-sm text-muted-foreground"}>
+              <p className={isCompactWorkspace ? "mt-1 max-w-2xl text-xs text-muted-foreground" : "mt-2 max-w-2xl text-sm text-muted-foreground"}>
                 {description}
               </p>
             ) : null}
