@@ -430,6 +430,7 @@ export function ComposerDashboard() {
         : "Track performance across your catalog.";
   const isArrangementsView = activeCategory === "arrangements";
   const isCompositionsView = activeCategory === "compositions";
+  const isCompactWorkspace = isArrangementsView || isCompositionsView;
   const heroTitle = isArrangementsView
     ? "My Arrangements"
     : isCompositionsView
@@ -682,8 +683,8 @@ export function ComposerDashboard() {
     <DashboardShell
       title={heroTitle}
       description={heroDescription}
-      className={isArrangementsView ? "arrangements-workspace" : undefined}
-      navItems={isArrangementsView ? [] : [
+      className={isCompactWorkspace ? "composer-compact-workspace" : undefined}
+      navItems={isCompactWorkspace ? [] : [
         {
           id: "overview",
           label: "Overview",
@@ -706,7 +707,7 @@ export function ComposerDashboard() {
       menuDescription="Use the composer menu to move between overview, listings, and report exports inside this workspace."
       actions={
         <>
-          {isArrangementsView ? (
+          {isCompactWorkspace ? (
             <Dialog open={isBulkUploadOpen} onOpenChange={setIsBulkUploadOpen}>
               <DialogTrigger asChild>
                 <Button type="button" variant="outline" size="sm" className="h-9">
@@ -715,10 +716,10 @@ export function ComposerDashboard() {
               </DialogTrigger>
               <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Bulk upload arrangements</DialogTitle>
+                  <DialogTitle>Bulk upload {entryLabel.toLowerCase()}s</DialogTitle>
                   <DialogDescription>Upload multiple PDF scores as unpublished drafts.</DialogDescription>
                 </DialogHeader>
-                <BulkUploadWork type="arrangement" onClose={() => setIsBulkUploadOpen(false)} onComplete={() => void fetchComposerData()} />
+                <BulkUploadWork type={isArrangementsView ? "arrangement" : "composition"} onClose={() => setIsBulkUploadOpen(false)} onComplete={() => void fetchComposerData()} />
               </DialogContent>
             </Dialog>
           ) : null}
@@ -974,42 +975,42 @@ export function ComposerDashboard() {
 
         <section
           id="composer-overview"
-          className={isArrangementsView ? "grid grid-cols-2 gap-2 sm:gap-3" : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"}
+          className={isCompactWorkspace ? "grid grid-cols-2 gap-2 sm:gap-3" : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"}
         >
-          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className={isArrangementsView ? "cursor-pointer border border-border/60 bg-card/70 shadow-none" : "texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#0f766e] to-[#0b4a52] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]"}>
+          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className={isCompactWorkspace ? "cursor-pointer border border-border/60 bg-card/70 shadow-none" : "texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#0f766e] to-[#0b4a52] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]"}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className={isArrangementsView ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-white/90"}>
+              <CardTitle className={isCompactWorkspace ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-white/90"}>
                 Revenue
               </CardTitle>
-              <DollarSign className={isArrangementsView ? "size-4 text-muted-foreground" : "size-5 text-white/95"} />
+              <DollarSign className={isCompactWorkspace ? "size-4 text-muted-foreground" : "size-5 text-white/95"} />
             </CardHeader>
-            <CardContent className={isArrangementsView ? "pt-0 pb-3" : undefined}>
-              <div className={isArrangementsView ? "text-lg font-semibold tracking-tight sm:text-xl" : "text-2xl font-semibold tracking-tight"}>
+            <CardContent className={isCompactWorkspace ? "pt-0 pb-3" : undefined}>
+              <div className={isCompactWorkspace ? "text-lg font-semibold tracking-tight sm:text-xl" : "text-2xl font-semibold tracking-tight"}>
                 {formatKesAmount(totalRevenue)}
               </div>
-              <p className={isArrangementsView ? "mt-0.5 text-[11px] text-muted-foreground" : "mt-1 text-xs text-white/80"}>From {totalSales} sales</p>
+              <p className={isCompactWorkspace ? "mt-0.5 text-[11px] text-muted-foreground" : "mt-1 text-xs text-white/80"}>From {totalSales} sales</p>
             </CardContent>
           </Card>
 
-          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className={isArrangementsView ? "cursor-pointer border border-border/60 bg-card/70 shadow-none" : "texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#174f3b] to-[#1f7a59] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]"}>
+          <Card role="button" tabIndex={0} onClick={scrollToCompositions} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); scrollToCompositions(); } }} className={isCompactWorkspace ? "cursor-pointer border border-border/60 bg-card/70 shadow-none" : "texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#174f3b] to-[#1f7a59] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)]"}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className={isArrangementsView ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-white/90"}>
+              <CardTitle className={isCompactWorkspace ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-white/90"}>
                 Published
               </CardTitle>
-              <Music className={isArrangementsView ? "size-4 text-muted-foreground" : "size-5 text-white/95"} />
+              <Music className={isCompactWorkspace ? "size-4 text-muted-foreground" : "size-5 text-white/95"} />
             </CardHeader>
-            <CardContent className={isArrangementsView ? "pt-0 pb-3" : undefined}>
-              <div className={isArrangementsView ? "text-lg font-semibold tracking-tight sm:text-xl" : "text-2xl font-semibold tracking-tight"}>
+            <CardContent className={isCompactWorkspace ? "pt-0 pb-3" : undefined}>
+              <div className={isCompactWorkspace ? "text-lg font-semibold tracking-tight sm:text-xl" : "text-2xl font-semibold tracking-tight"}>
                 {publishedCount}
               </div>
-              <p className={isArrangementsView ? "mt-0.5 text-[11px] text-muted-foreground" : "mt-1 text-xs text-white/80"}>
+              <p className={isCompactWorkspace ? "mt-0.5 text-[11px] text-muted-foreground" : "mt-1 text-xs text-white/80"}>
                 {filteredCompositions.length - publishedCount} draft
                 {filteredCompositions.length - publishedCount === 1 ? "" : "s"}
               </p>
             </CardContent>
           </Card>
 
-          {!isArrangementsView ? <Card role="button" tabIndex={0} onClick={() => jumpToSection("#composer-reports")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); jumpToSection("#composer-reports"); } }} className="texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#7c4a03] to-[#b45309] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)] sm:col-span-2 xl:col-span-1">
+          {!isCompactWorkspace ? <Card role="button" tabIndex={0} onClick={() => jumpToSection("#composer-reports")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); jumpToSection("#composer-reports"); } }} className="texture-speckle lift-card hover:cursor-pointer border-0 bg-gradient-to-br from-[#7c4a03] to-[#b45309] text-white shadow-[0_24px_40px_-34px_rgba(15,23,42,0.95)] sm:col-span-2 xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-white/90">
                 Average Price
@@ -1028,21 +1029,21 @@ export function ComposerDashboard() {
           </Card> : null}
         </section>
 
-        <Card id="composer-listings" ref={compositionsSectionRef} className={isArrangementsView ? "scroll-mt-24 overflow-hidden border border-border/60 bg-card/80 shadow-none" : "lift-card scroll-mt-28 overflow-hidden border border-border/70 bg-card/95 shadow-[0_24px_38px_-32px_rgba(15,23,42,0.85)]"}>
-          <CardHeader className={isArrangementsView ? "border-b border-border/50 p-3" : "border-b border-border/60 bg-gradient-to-r from-primary/12 via-secondary/20 to-transparent"}>
+        <Card id="composer-listings" ref={compositionsSectionRef} className={isCompactWorkspace ? "scroll-mt-24 overflow-hidden border border-border/60 bg-card/80 shadow-none" : "lift-card scroll-mt-28 overflow-hidden border border-border/70 bg-card/95 shadow-[0_24px_38px_-32px_rgba(15,23,42,0.85)]"}>
+          <CardHeader className={isCompactWorkspace ? "border-b border-border/50 p-3" : "border-b border-border/60 bg-gradient-to-r from-primary/12 via-secondary/20 to-transparent"}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <CardTitle className={isArrangementsView ? "text-base" : undefined}>{activeCategoryTitle}</CardTitle>
-                {!isArrangementsView ? <CardDescription>{activeCategoryDescription}</CardDescription> : null}
+                <CardTitle className={isCompactWorkspace ? "text-base" : undefined}>{activeCategoryTitle}</CardTitle>
+                {!isCompactWorkspace ? <CardDescription>{activeCategoryDescription}</CardDescription> : null}
               </div>
               <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
-                <div className={isArrangementsView ? "relative w-full sm:w-64" : "relative w-full sm:w-72"}>
+                <div className={isCompactWorkspace ? "relative w-full sm:w-64" : "relative w-full sm:w-72"}>
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={`Search ${entryLabel.toLowerCase()}s...`}
-                    className={isArrangementsView ? "h-9 border-border/70 bg-background/70 pl-9 pr-8 text-sm" : "h-10 border-border/70 bg-background/70 pl-9 pr-8 text-sm"}
+                    className={isCompactWorkspace ? "h-9 border-border/70 bg-background/70 pl-9 pr-8 text-sm" : "h-10 border-border/70 bg-background/70 pl-9 pr-8 text-sm"}
                   />
                   {searchQuery ? (
                     <button
@@ -1056,7 +1057,7 @@ export function ComposerDashboard() {
                   ) : null}
                 </div>
                 <Select value={sortMode} onValueChange={(value) => setSortMode(value as typeof sortMode)}>
-                  <SelectTrigger className={isArrangementsView ? "h-9 w-full border-border/70 bg-background/70 text-sm sm:w-[170px]" : "h-10 w-full border-border/70 bg-background/70 text-sm sm:w-[190px]"}>
+                  <SelectTrigger className={isCompactWorkspace ? "h-9 w-full border-border/70 bg-background/70 text-sm sm:w-[170px]" : "h-10 w-full border-border/70 bg-background/70 text-sm sm:w-[190px]"}>
                     <SelectValue placeholder="Sort listings" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1116,7 +1117,7 @@ export function ComposerDashboard() {
                 </Button>
               </div>
             ) : listingViewMode === "cards" ? (
-              <div className={isArrangementsView ? "divide-y divide-border/50" : "grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3"}>
+              <div className={isCompactWorkspace ? "divide-y divide-border/50" : "grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3"}>
                 {sortedFilteredCompositions.map((comp) => {
                   const compStats = comp.composition_stats?.[0] || {
                     views: 0,
@@ -1129,7 +1130,7 @@ export function ComposerDashboard() {
                       ? `${description.slice(0, 110)}...`
                       : description;
 
-                  if (isArrangementsView) {
+                  if (isCompactWorkspace) {
                     return (
                       <div key={comp.id} className="flex items-center gap-3 px-3 py-3 sm:px-4">
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground"><Music className="size-4" /></div>
