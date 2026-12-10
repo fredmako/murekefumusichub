@@ -3842,7 +3842,7 @@ export function AdminPanel() {
                   {!arrangementsLoading && filteredArrangements.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center"><p className="text-sm text-muted-foreground">No arrangements match your search.</p></TableCell></TableRow>}
                   {filteredArrangements.map((arrangement: any) => <TableRow key={arrangement.id}>
                     <TableCell><div><p className="font-medium">{arrangement.title || "Untitled arrangement"}</p><p className="text-sm text-muted-foreground">{arrangement.description || ""}</p></div></TableCell>
-                    <TableCell className="font-mono text-xs">{arrangement.arranger_id || "—"}</TableCell>
+                    <TableCell><div><p className="font-medium">{users.find((user: any) => user.id === arrangement.arranger_id)?.display_name || "Unknown arranger"}</p><p className="font-mono text-xs text-muted-foreground">{arrangement.arranger_id || "—"}</p></div></TableCell>
                     <TableCell>{formatKesAmount(Number(arrangement.price || 0))}</TableCell>
                     <TableCell><div className="flex flex-wrap gap-1"><Badge variant="outline">{arrangement.file_url ? "PDF" : "No PDF"}</Badge><Badge variant="outline">{arrangement.midi_url || arrangement.midi_r2_key ? "MIDI" : "No MIDI"}</Badge><Badge variant="outline">{arrangement.thumbnail_url ? "Thumbnail" : "No thumbnail"}</Badge></div></TableCell>
                     <TableCell>{formatDateTime(arrangement.created_at) || "—"}</TableCell>
