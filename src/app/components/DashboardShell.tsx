@@ -170,17 +170,19 @@ export function DashboardShell({
 
   return (
     <section className={`dashboard-shell ${className || ""}`}>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Dashboard
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+      <div className={className?.includes("arrangements-workspace") ? "space-y-3" : "space-y-6"}>
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            {!className?.includes("arrangements-workspace") ? (
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                Dashboard
+              </p>
+            ) : null}
+            <h1 className={className?.includes("arrangements-workspace") ? "text-xl font-semibold tracking-tight sm:text-2xl" : "mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"}>
               {title}
             </h1>
             {description ? (
-              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              <p className={className?.includes("arrangements-workspace") ? "mt-1 max-w-2xl text-xs text-muted-foreground" : "mt-2 max-w-2xl text-sm text-muted-foreground"}>
                 {description}
               </p>
             ) : null}
