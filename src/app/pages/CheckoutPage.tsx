@@ -38,6 +38,7 @@ type PaymentPhase =
   | "waiting"
   | "checking"
   | "success"
+  | "submitted"
   | "failed"
 
 export function CheckoutPage({
@@ -113,6 +114,61 @@ export function CheckoutPage({
     });
   }, [appUser, isLoading, navigate]);
 
+  const handleManualSubmit = async () => {
+    if (!appUser) {
+      toast.error("Please sign in to continue");
+      persistPostLoginRedirect("/checkout");
+      navigate(buildLoginPath({ nextPath: "/checkout", intent: "purchase" }));
+      return;
+    }
+
+    const normalizedCode = mpesaCode.trim().toUpperCase().replace(/\\s+/g, "");
+    if (!/^[A-Z0-9]{8,20}$/.test(normalizedCode)) {
+      toast.error("Enter a valid M-Pesa transaction code (8–20 letters or numbers).");
+      return;
+    }
+
+    if (cart.length === 0) {
+      toast.error("Your cart is empty");
+      return;
+    }
+
+    setPhase("initiating");
+    setStatusMessage("Submitting your M-Pesa transaction code for review...");
+
+    try {
+      const result = await checkoutService.submitManualPayment({
+        mpesaCode: normalizedCode,
+        items: cart.map((item) => ({
+          composition_id: item.composition.id,
+        })),
+      });
+
+      if (!result.success) {
+        setPhase("failed");
+        setStatusMessage("Payment submission failed. Please try again.");
+        return;
+      }
+
+      const submittedCount = result.submitted?.length || 0;
+      if (submittedCount === 0) {
+        setPhase("failed");
+        setStatusMessage("No new items to submit. They may already be owned or awaiting review.");
+        return;
+      }
+
+      setManualBatchId(result.checkoutBatchId || null);
+      setPhase("submitted");
+      setStatusMessage("Your M-Pesa transaction code has been submitted. An administrator must verify the payment before your purchases are unlocked.");
+      setMpesaCode("");
+      onClearCart();
+    } catch (err: any) {
+      console.error("[checkout] manual payment error:", err);
+      setPhase("failed");
+      setStatusMessage(err?.message || "Payment submission failed. Please try again.");
+    }
+  };
+
   const handlePay = async () => {
     if (!appUser) {
       toast.error("Please sign in to continue");
@@ -175,11 +231,12 @@ export function CheckoutPage({
       setPhase("failed");
       setStatusMessage(err?.message || "Payment failed. Please try again.");
     }
-  };;
+  };
 
   const handleRetry = () => {
     setPhase("idle");
     setStatusMessage("");
+    setManualBatchId(null);
     setPayheroReference(null);
     stopPolling();
   };
@@ -227,7 +284,7 @@ export function CheckoutPage({
                 <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-blue-600" />
               ) : phase === "waiting" ? (
                 <Smartphone className="mt-0.5 size-5 shrink-0 text-blue-600" />
-              ) : phase === "success" ? (
+              ) : phase === "success" || phase === "submitted" ? (
                 <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
               ) : (
                 <XCircle className="mt-0.5 size-5 shrink-0 text-rose-600" />
@@ -238,6 +295,7 @@ export function CheckoutPage({
                   {phase === "waiting" && "Waiting for payment..."}
                   {phase === "checking" && "Checking payment status..."}
                   {phase === "success" && "Payment successful!"}
+                  {phase === "submitted" && "Payment submitted for review"}
                   {phase === "failed" && "Payment failed"}
                 </p>
                 {statusMessage && (
@@ -318,7 +376,7 @@ export function CheckoutPage({
                 <>Submit M-Pesa code and wait for approval</>
               )}
             </Button>
-            {phase === "waiting" && manualBatchId && (
+            {phase === "submitted" && manualBatchId && (
               <p className="text-center text-xs text-muted-foreground">
                 Reference: {manualBatchId}
               </p>
