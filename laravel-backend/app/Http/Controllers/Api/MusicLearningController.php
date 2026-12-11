@@ -46,7 +46,9 @@ class MusicLearningController extends Controller
         ]);
     }
     public function trainerWorkspace(Request $r){
-        $u=$this->user($r);$this->requireTrainer($u);$id=$u["id"];
+        $u=$this->user($r);$id=$u["id"];$canTeach=$this->trainer($u);
+        $profile=DB::table("music_trainer_profiles")->where("user_id",$id)->first();
+        if(!$canTeach){return response()->json(["is_trainer"=>false,"disciplines"=>$this->disciplines()->getData(),"profile"=>$profile,"classes"=>[],"learner_count"=>0,"assignments"=>[],"submissions"=>[],"appointments"=>[]]);}
         $classes=DB::table("music_classes as c")->leftJoin("music_disciplines as d","d.id","=","c.discipline_id")->where("c.trainer_id",$id)->select("c.*","d.name as discipline_name")->orderByDesc("c.created_at")->get();
         $ids=$classes->pluck("id")->all();
         return response()->json([
