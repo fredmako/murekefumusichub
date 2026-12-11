@@ -85,6 +85,24 @@ Route::post("/checkout/submit", [CheckoutController::class, "submit"])->middlewa
 Route::get("/media/landing-images", [MediaController::class, "landingImages"]);
 Route::get("/media/composition-background", [MediaController::class, "compositionBackground"]);
 
+// Music learning, teaching, assessment, and lesson workflow
+Route::get("/music-learning/disciplines", [MusicLearningController::class, "disciplines"]);
+Route::middleware("auth.supabase")->prefix("music-learning")->group(function () {
+    Route::get("/learner", [MusicLearningController::class, "learner"]);
+    Route::put("/learner/profile", [MusicLearningController::class, "learnerProfile"]);
+    Route::get("/trainer", [MusicLearningController::class, "trainerWorkspace"]);
+    Route::put("/trainer/profile", [MusicLearningController::class, "trainerProfile"]);
+    Route::post("/classes", [MusicLearningController::class, "createClass"]);
+    Route::post("/assignments", [MusicLearningController::class, "createAssignment"]);
+    Route::post("/submissions", [MusicLearningController::class, "submitWork"]);
+    Route::post("/submissions/{id}/assessment", [MusicLearningController::class, "assess"]);
+    Route::post("/submissions/{id}/feedback", [MusicLearningController::class, "feedback"]);
+    Route::post("/appointments", [MusicLearningController::class, "requestAppointment"]);
+    Route::patch("/appointments/{id}", [MusicLearningController::class, "updateAppointment"]);
+    Route::post("/appointments/{id}/attendance", [MusicLearningController::class, "attendance"]);
+    Route::post("/practice", [MusicLearningController::class, "practice"]);
+});
+
 // Enrollments
 Route::post("/enrollments", [EnrollmentController::class, "submit"])->middleware("auth.supabase");
 Route::get("/enrollments/my", [EnrollmentController::class, "my"])->middleware("auth.supabase");
