@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\CompositionController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\MusicLearningController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\RegistrationController;
