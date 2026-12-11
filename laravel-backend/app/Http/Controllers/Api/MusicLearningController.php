@@ -19,7 +19,7 @@ class MusicLearningController extends Controller
     }
     private function trainer(array $u): bool {
         $roles=$this->roles->resolveRoles((string)$u["id"],$u["email"]??null);
-        return in_array("admin",$roles,true)||in_array("teacher",$roles,true)||in_array("trainer",$roles,true);
+        return in_array("admin",$roles,true)||in_array("teacher",$roles,true)||in_array("trainer",$roles,true)||DB::table("music_trainer_profiles")->where("user_id",$u["id"])->where("is_verified",true)->exists();
     }
     private function requireTrainer(array $u): void { abort_unless($this->trainer($u),403,"A teacher or trainer account is required."); }
     private function ownedClass(string $id,array $u) {
@@ -50,7 +50,7 @@ class MusicLearningController extends Controller
         $classes=DB::table("music_classes as c")->leftJoin("music_disciplines as d","d.id","=","c.discipline_id")->where("c.trainer_id",$id)->select("c.*","d.name as discipline_name")->orderByDesc("c.created_at")->get();
         $ids=$classes->pluck("id")->all();
         return response()->json([
-            "disciplines"=>$this->disciplines()->getData(),"profile"=>DB::table("music_trainer_profiles")->where("user_id",$id)->first(),
+            "is_trainer"=>true,"disciplines"=>$this->disciplines()->getData(),"profile"=>$profile,
             "classes"=>$classes->map(function($c){$c->learner_count=DB::table("music_class_enrollments")->where("class_id",$c->id)->where("status","active")->count();return $c;}),
             "learner_count"=>DB::table("music_class_enrollments")->whereIn("class_id",$ids)->where("status","active")->distinct("learner_id")->count("learner_id"),
             "assignments"=>DB::table("music_assignments")->whereIn("class_id",$ids)->orderByDesc("created_at")->get(),
@@ -59,7 +59,7 @@ class MusicLearningController extends Controller
         ]);
     }
     public function learnerProfile(Request $r){$u=$this->user($r);$data=$r->validate(["experience_level"=>"nullable|in:beginner,intermediate,advanced","goals"=>"nullable|string|max:4000","preferred_learning_mode"=>"nullable|in:online,in_person,both"]);DB::table("music_learner_profiles")->updateOrInsert(["user_id"=>$u["id"]],$data+["updated_at"=>now()]);return response()->json(["success"=>true]);}
-    public function trainerProfile(Request $r){$u=$this->user($r);$this->requireTrainer($u);$data=$r->validate(["bio"=>"nullable|string|max:4000","specialisms"=>"nullable|array","teaching_modes"=>"nullable|array"]);DB::table("music_trainer_profiles")->updateOrInsert(["user_id"=>$u["id"]],$data+["updated_at"=>now()]);return response()->json(["success"=>true]);}
+    public function trainerProfile(Request $r){$u=$this->user($r);$data=$r->validate(["bio"=>"nullable|string|max:4000","specialisms"=>"nullable|array","teaching_modes"=>"nullable|array"]);DB::table("music_trainer_profiles")->updateOrInsert(["user_id"=>$u["id"]],$data+["is_verified"=>false,"updated_at"=>now()]);return response()->json(["success"=>true]);}
     public function createClass(Request $r){$u=$this->user($r);$this->requireTrainer($u);$d=$r->validate(["title"=>"required|string|max:160","description"=>"nullable|string|max:4000","discipline_slug"=>"required|string","delivery_mode"=>"nullable|in:online,in_person,both"]);$discipline=DB::table("music_disciplines")->where("slug",$d["discipline_slug"])->first();abort_unless($discipline,422,"Choose a valid music discipline.");$id=(string)Str::uuid();DB::table("music_classes")->insert(["id"=>$id,"trainer_id"=>$u["id"],"discipline_id"=>$discipline->id,"title"=>$d["title"],"description"=>$d["description"]??null,"delivery_mode"=>$d["delivery_mode"]??"both","created_at"=>now(),"updated_at"=>now()]);
         // Link already-admitted learners whose enrollment class matches this class title.
         $admitted=DB::table("enrollments")->whereRaw("LOWER(music_class) = ?",[strtolower($d["title"])])->where("status","admitted")->whereNotNull("user_id")->get(["user_id"]);
