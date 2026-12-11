@@ -276,7 +276,7 @@ export function Navbar({ cart = [] }: NavbarProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
                 <DropdownMenuLabel>Browse music</DropdownMenuLabel>
-                {MARKETPLACE_NAV.map((item) => {
+                {MUSIC_NAV.map((item) => {
                   const Icon = item.icon;
                   return (
                     <DropdownMenuItem
@@ -559,7 +559,7 @@ export function Navbar({ cart = [] }: NavbarProps) {
                     >
                       Home
                     </Link>
-                    {MARKETPLACE_NAV.map((item) => {
+                    {MUSIC_NAV.map((item) => {
                       const Icon = item.icon;
                       return (
                         <Link
