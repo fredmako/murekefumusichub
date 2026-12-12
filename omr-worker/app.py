@@ -13,6 +13,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pypdf import PdfReader
 
 app = FastAPI(title="Murekefu Score Recognition Worker", version="0.1.0", docs_url=None, redoc_url=None)
@@ -129,6 +130,7 @@ async def recognize_pdf(
                 media_type="application/vnd.recordare.musicxml",
                 filename=f"{safe_name}.mxl",
                 headers={"X-OMR-Page-Count": str(page_count), "X-OMR-Engine": "Audiveris 5.11.0"},
+                background=BackgroundTask(shutil.rmtree, job_dir, ignore_errors=True),
             )
         except HTTPException:
             shutil.rmtree(job_dir, ignore_errors=True)
