@@ -120,6 +120,75 @@ class ScorePreviewController extends Controller
         return response()->json(["preview" => $preview ? $this->publicPreview($preview) : null]);
     }
 
+
+    public function downloadMusicXml(Request $request, string $id)
+    {
+        $composerId = $this->currentComposerId($request);
+        if (!$composerId) {
+            return response()->json(["message" => "A composer profile is required."], 403);
+        }
+
+        $preview = DB::table("composition_score_previews as previews")
+            ->join("compositions", "compositions.id", "=", "previews.composition_id")
+            ->where("previews.id", $id)
+            ->where("compositions.composer_id", $composerId)
+            ->first(["previews.status", "previews.musicxml_path", "compositions.title"]);
+
+        if (!$preview) {
+            return response()->json(["message" => "Score preview not found."], 404);
+        }
+        if (!in_array($preview->status, ["review_required", "approved", "rejected"], true) || !$preview->musicxml_path) {
+            return response()->json(["message" => "Recognized MusicXML is not available yet."], 409);
+        }
+
+        $binary = app(\\App\\Services\\SupabaseStorageService::class)->download("compositions", $preview->musicxml_path);
+        if ($binary === null) {
+            return response()->json(["message" => "Recognized MusicXML file not found."], 404);
+        }
+
+        return response($binary, 200, [
+            "Content-Type" => "application/vnd.recordare.musicxml",
+            "Content-Disposition" => 'attachment; filename="score-preview.mxl"',
+            "Cache-Control" => "private, no-store",
+        ]);
+    }
+
+    public function review(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            "review_status" => ["required", "in:approved,rejected"],
+        ]);
+        $composerId = $this->currentComposerId($request);
+        if (!$composerId) {
+            return response()->json(["message" => "A composer profile is required."], 403);
+        }
+
+        $preview = DB::table("composition_score_previews as previews")
+            ->join("compositions", "compositions.id", "=", "previews.composition_id")
+            ->where("previews.id", $id)
+            ->where("compositions.composer_id", $composerId)
+            ->select("previews.id", "previews.status")
+            ->first();
+
+        if (!$preview) {
+            return response()->json(["message" => "Score preview not found."], 404);
+        }
+        if ($preview->status !== "review_required" && !in_array($preview->status, ["approved", "rejected"], true)) {
+            return response()->json(["message" => "Only completed recognition can be reviewed."], 409);
+        }
+
+        $reviewStatus = $validated["review_status"];
+        DB::table("composition_score_previews")->where("id", $id)->update([
+            "review_status" => $reviewStatus,
+            "status" => $reviewStatus,
+            "reviewed_by_auth_uid" => (string) $request->attributes->get("authUid"),
+            "reviewed_at" => now(),
+            "updated_at" => now(),
+        ]);
+
+        return response()->json(["preview" => $this->publicPreview(DB::table("composition_score_previews")->where("id", $id)->first())]);
+    }
+
     private function storagePath(string $value): ?string
     {
         if (!preg_match("#/storage/v1/object/(?:sign|public)/compositions/([^?]+)#i", $value, $matches)) {
