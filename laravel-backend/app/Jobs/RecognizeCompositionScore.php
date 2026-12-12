@@ -56,7 +56,7 @@ class RecognizeCompositionScore implements ShouldQueue
 
             $response = Http::timeout(630)
                 ->withHeaders(["X-OMR-Token" => $workerToken, "Accept" => "application/vnd.recordare.musicxml"])
-                ->attach("file", fopen($temporaryPdf, "r"), basename($this->sourcePdfPath))
+                ->attach("file", file_get_contents($temporaryPdf), basename($this->sourcePdfPath))
                 ->post($workerUrl . "/v1/recognize");
 
             if (!$response->successful() || !$response->body()) {
