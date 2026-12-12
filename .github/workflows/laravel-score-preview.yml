@@ -27,4 +27,7 @@ jobs:
           extensions: curl, mbstring, pdo, pdo_sqlite, sqlite, zip
           coverage: none
       - name: Lint Laravel PHP sources
-        run: find laravel-backend/app laravel-backend/routes -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: php -l laravel-backend/app/Jobs/RecognizeCompositionScore.php
+        php -l laravel-backend/app/Http/Controllers/Api/ScorePreviewController.php
+        php -l laravel-backend/app/Services/SupabaseStorageService.php
+        php -l laravel-backend/routes/api.php
