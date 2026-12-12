@@ -26,3 +26,10 @@ jobs:
           cache-dependency-path: omr-worker/requirements*.txt
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: pytest -q
+
+  image-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify Audiveris worker image
+        run: docker build --tag murekefu-omr-worker:test ./omr-worker
