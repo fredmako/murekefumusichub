@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\RegistrationController;
 use App\Http\Controllers\Api\RequestRoleController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SupportController;
+use App\Http\Controllers\Api\ScorePreviewController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +56,10 @@ Route::post("/categories", [CategoryController::class, "store"])
     ->middleware(["auth.supabase", "admin.only"]);
 
 // Compositions
+Route::post("/compositions/{id}/score-preview", [ScorePreviewController::class, "requestRecognition"])->middleware("auth.supabase");
+Route::get("/compositions/{id}/score-preview", [ScorePreviewController::class, "status"])->middleware("auth.supabase");
+Route::get("/compositions/score-preview/{id}/musicxml", [ScorePreviewController::class, "downloadMusicXml"])->middleware("auth.supabase");
+Route::post("/compositions/score-preview/{id}/review", [ScorePreviewController::class, "review"])->middleware("auth.supabase");
 Route::post("/compositions/analyze-pdf", [CompositionController::class, "analyzePdf"])
     ->middleware("auth.supabase");
 Route::post("/compositions/price-to-usd", [CompositionController::class, "priceToUsd"])

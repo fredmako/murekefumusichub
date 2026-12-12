@@ -1,0 +1,35 @@
+name: OMR worker tests
+
+on:
+  pull_request:
+    paths:
+      - "omr-worker/**"
+      - ".github/workflows/omr-worker.yml"
+  push:
+    branches: [Main]
+    paths:
+      - "omr-worker/**"
+      - ".github/workflows/omr-worker.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: omr-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: omr-worker/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pytest -q
+
+  image-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify Audiveris worker image
+        run: docker build --tag murekefu-omr-worker:test ./omr-worker
