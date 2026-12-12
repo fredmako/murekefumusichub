@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { toast } from "sonner";
 import BulkUploadWork from "@/app/components/BulkUploadWork";
 import { Music, Plus, Trash2, Edit, ImagePlus, FileMusic } from "lucide-react";
+import ScorePreviewControls from "@/app/components/ScorePreviewControls";
 
 interface Composition {
   id: string;
@@ -176,6 +177,7 @@ export default function MyCompositions() {
               {(comp.thumbnail_url || comp.thumbnail_r2_key) ? <img src={comp.thumbnail_url || comp.thumbnail_r2_key || ""} alt="" className="h-20 w-20 rounded-md object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-md bg-muted"><Music className="h-7 w-7 text-muted-foreground" /></div>}
               <div className="min-w-0 flex-1"><p className="text-sm text-muted-foreground">{comp.description}</p><p className="mt-2 font-bold">KES {comp.price}</p><p className="mt-1 text-xs text-muted-foreground">{(comp.midi_url || comp.midi_r2_key) ? "MIDI attached" : "No MIDI file"}</p></div>
             </div>
+            <ScorePreviewControls compositionId={comp.id} />
             <div className="mt-4 flex gap-2"><Button variant="outline" onClick={() => openEditor(comp)}><Edit className="mr-2 h-4 w-4" /> Edit</Button><Button variant="destructive" onClick={() => handleDelete(comp.id)}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button></div>
           </CardContent>
         </Card>)}</div>}
