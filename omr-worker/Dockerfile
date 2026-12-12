@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 ARG AUDIVERIS_VERSION=5.11.0
-RUN curl -fsSL "https://github.com/Audiveris/audiveris/releases/download/\${AUDIVERIS_VERSION}/Audiveris-\${AUDIVERIS_VERSION}-ubuntu22.04-x86_64.deb" -o /tmp/audiveris.deb \
+RUN curl -fsSL "https://github.com/Audiveris/audiveris/releases/download/$AUDIVERIS_VERSION/Audiveris-$AUDIVERIS_VERSION-ubuntu22.04-x86_64.deb" -o /tmp/audiveris.deb \
     && apt-get update \
     && apt-get install -y --no-install-recommends /tmp/audiveris.deb \
     && rm -f /tmp/audiveris.deb \
