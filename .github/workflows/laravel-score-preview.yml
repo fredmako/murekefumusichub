@@ -1,0 +1,30 @@
+name: Laravel score preview validation
+
+on:
+  pull_request:
+    paths:
+      - "laravel-backend/**"
+      - "migrations/031_create_composition_score_previews.sql"
+      - ".github/workflows/laravel-score-preview.yml"
+  push:
+    branches: [Main]
+    paths:
+      - "laravel-backend/**"
+      - "migrations/031_create_composition_score_previews.sql"
+      - ".github/workflows/laravel-score-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, mbstring, pdo, pdo_sqlite, sqlite, zip
+          coverage: none
+      - name: Lint Laravel PHP sources
+        run: find laravel-backend/app laravel-backend/routes -name '*.php' -print0 | xargs -0 -n1 php -l
