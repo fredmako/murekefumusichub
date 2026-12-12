@@ -53,7 +53,7 @@ curl -fS -X POST http://localhost:8080/v1/recognize -H "X-OMR-Token: $OMR_API_TO
 | Variable | Default | Purpose |
 |---|---:|---|
 | OMR_API_TOKEN | unset | Required shared secret |
-| AUDIVERIS_BIN | audiveris | Audiveris executable |
+| AUDIVERIS_BIN | /opt/audiveris/bin/Audiveris | Audiveris executable |
 | OMR_MAX_UPLOAD_BYTES | 31457280 | Maximum PDF size |
 | OMR_MAX_PAGES | 30 | Maximum PDF pages |
 | OMR_PROCESS_TIMEOUT_SECONDS | 600 | Per-score timeout |
@@ -70,5 +70,5 @@ Use the supplied 14-page SATB score as the first manual acceptance fixture. Chec
 - Store the token in backend secrets only. Never put it in Vite/client environment variables.
 - Configure an ingress request-size limit consistent with the 30 MB application limit.
 - Monitor memory and CPU. OMR processing is not suitable for a serverless request lifecycle.
-- Temporary score files are removed after failures. Successful response files remain in the temporary job directory until container cleanup/restart; add a bounded ephemeral volume and periodic cleanup policy.
+- Temporary score files are removed after the response has been streamed to the caller, including successful responses.
 - Audiveris is distributed under AGPL-3.0. Review license and distribution obligations before shipping a hosted or bundled deployment.
