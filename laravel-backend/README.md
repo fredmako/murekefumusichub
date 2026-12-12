@@ -67,3 +67,20 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+## PDF score-to-audio preview (OMR pilot)
+
+The score-recognition service is intentionally isolated from the public web process.
+
+1. Deploy the image from ../omr-worker as a private service. Set its OMR_API_TOKEN; do not expose it as a Vite/browser variable.
+2. Configure the Laravel backend with OMR_WORKER_URL and the same OMR_WORKER_TOKEN. Set QUEUE_CONNECTION=database and run a Laravel queue worker with a timeout of at least 660 seconds (for example, php artisan queue:work --timeout=660 --tries=1).
+3. Apply ../migrations/031_create_composition_score_previews.sql to the Supabase Postgres database. The Laravel jobs table migration must also have been applied.
+4. Authenticated composer endpoints:
+   - POST /api/compositions/{compositionId}/score-preview queues recognition for the owner's private source PDF.
+   - GET /api/compositions/{compositionId}/score-preview returns the latest processing/review state.
+   - GET /api/compositions/score-preview/{previewId}/musicxml downloads the private recognized MXL for review.
+   - POST /api/compositions/score-preview/{previewId}/review with {"review_status":"approved"} or {"review_status":"rejected"} records the composer's review.
+5. Recognition output remains private. It is not a MIDI file and is not playable until it has been reviewed and a playback renderer is integrated. Never treat OMR output as musically verified automatically.
+
+The .env.example uses the database queue driver. Production must run a queue worker; leaving Laravel on the sync driver makes this long-running task execute inline.
