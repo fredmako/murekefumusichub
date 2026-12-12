@@ -58,6 +58,8 @@ Route::post("/categories", [CategoryController::class, "store"])
 // Compositions
 Route::post("/compositions/{id}/score-preview", [ScorePreviewController::class, "requestRecognition"])->middleware("auth.supabase");
 Route::get("/compositions/{id}/score-preview", [ScorePreviewController::class, "status"])->middleware("auth.supabase");
+Route::get("/compositions/score-preview/{id}/musicxml", [ScorePreviewController::class, "downloadMusicXml"])->middleware("auth.supabase");
+Route::post("/compositions/score-preview/{id}/review", [ScorePreviewController::class, "review"])->middleware("auth.supabase");
 Route::post("/compositions/analyze-pdf", [CompositionController::class, "analyzePdf"])
     ->middleware("auth.supabase");
 Route::post("/compositions/price-to-usd", [CompositionController::class, "priceToUsd"])
