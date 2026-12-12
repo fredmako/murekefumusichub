@@ -80,6 +80,25 @@ class SupabaseStorageService
         ];
     }
 
+
+    public function uploadBinary(string $bucket, string $path, string $contents, string $mimeType): void
+    {
+        if ($path === "" || str_contains($path, "..") || str_starts_with($path, "/")) {
+            throw new \\InvalidArgumentException("Invalid storage path.");
+        }
+
+        $url = "{$this->supabaseUrl()}/storage/v1/object/{$bucket}/{$path}";
+        $response = Http::withHeaders([
+            ...$this->baseHeaders(),
+            "Content-Type" => $mimeType,
+            "x-upsert" => "true",
+        ])->withBody($contents, $mimeType)->post($url);
+
+        if (!$response->successful()) {
+            throw new \\RuntimeException("Storage upload failed: {$response->body()}");
+        }
+    }
+
     public function createSignedUrl(string $bucket, string $path, int $expiresIn = 3600): ?string
     {
         $url = "{$this->supabaseUrl()}/storage/v1/object/sign/{$bucket}/{$path}";
