@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl python3 python3-pip \
+    ca-certificates curl python3 python3-pip libgtk-3-0 \
     && rm -rf /var/lib/apt/lists/*
 
 ARG AUDIVERIS_VERSION=5.11.0
