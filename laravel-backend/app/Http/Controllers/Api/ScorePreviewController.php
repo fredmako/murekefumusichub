@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\RecognizeCompositionScore;
+use App\Services\SupabaseStorageService;
 use App\Services\RoleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +142,7 @@ class ScorePreviewController extends Controller
             return response()->json(["message" => "Recognized MusicXML is not available yet."], 409);
         }
 
-        $binary = app(\\App\\Services\\SupabaseStorageService::class)->download("compositions", $preview->musicxml_path);
+        $binary = app(SupabaseStorageService::class)->download("compositions", $preview->musicxml_path);
         if ($binary === null) {
             return response()->json(["message" => "Recognized MusicXML file not found."], 404);
         }
