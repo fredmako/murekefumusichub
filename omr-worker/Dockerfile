@@ -25,7 +25,7 @@ RUN useradd --system --uid 10001 --create-home omr \
     && chown -R omr:omr /app /tmp/omr-jobs
 
 USER omr
-ENV AUDIVERIS_BIN=audiveris \
+ENV AUDIVERIS_BIN=/opt/audiveris/bin/Audiveris \
     OMR_TEMP_DIR=/tmp/omr-jobs \
     OMR_MAX_UPLOAD_BYTES=31457280 \
     OMR_MAX_PAGES=30 \
