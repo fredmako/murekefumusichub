@@ -18,7 +18,7 @@ class RecognizeCompositionScore implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
-    public int $timeout = 660;
+    public int $timeout = 720;
 
     public function __construct(
         public readonly string $previewId,
@@ -68,12 +68,25 @@ class RecognizeCompositionScore implements ShouldQueue
                 throw new \RuntimeException("Recognition service returned an invalid MusicXML archive.");
             }
 
+            $midiResponse = Http::timeout(45)
+                ->withHeaders(["X-OMR-Token" => $workerToken, "Accept" => "audio/midi"])
+                ->attach("file", $mxl, basename($this->sourcePdfPath, ".pdf") . ".mxl")
+                ->post($workerUrl . "/v1/musicxml-to-midi");
+
+            $midi = $midiResponse->body();
+            if (!$midiResponse->successful() || strlen($midi) < 14 || substr($midi, 0, 4) !== "MThd") {
+                throw new \RuntimeException("Recognized MusicXML could not be rendered as MIDI.");
+            }
+
             $outputPath = "score-previews/{$this->compositionId}/{$this->previewId}.mxl";
+            $midiPath = "score-previews/{$this->compositionId}/{$this->previewId}.mid";
             $storage->uploadBinary("compositions", $outputPath, $mxl, "application/vnd.recordare.musicxml");
+            $storage->uploadBinary("compositions", $midiPath, $midi, "audio/midi");
 
             DB::table("composition_score_previews")->where("id", $this->previewId)->update([
                 "status" => "review_required",
                 "musicxml_path" => $outputPath,
+                "midi_path" => $midiPath,
                 "engine_version" => $response->header("X-OMR-Engine", "Audiveris"),
                 "page_count" => (int) $response->header("X-OMR-Page-Count", 0),
                 "error_message" => null,

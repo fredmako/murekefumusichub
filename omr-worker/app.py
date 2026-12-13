@@ -63,6 +63,18 @@ def validate_mxl(path: Path) -> None:
         raise HTTPException(status_code=422, detail="Audiveris produced an invalid MusicXML file") from exc
 
 
+def musicxml_to_midi(mxl_path: Path, midi_path: Path) -> None:
+    from music21 import converter
+
+    score = converter.parse(str(mxl_path))
+    score.write("midi", fp=str(midi_path))
+    if not midi_path.is_file() or midi_path.stat().st_size < 14:
+        raise ValueError("MusicXML did not produce a valid MIDI file")
+    with midi_path.open("rb") as midi_file:
+        if midi_file.read(4) != b"MThd":
+            raise ValueError("MusicXML did not produce a valid MIDI file")
+
+
 @app.post("/v1/recognize")
 async def recognize_pdf(
     file: Annotated[UploadFile, File(description="PDF sheet music to convert to compressed MusicXML")],
@@ -138,3 +150,40 @@ async def recognize_pdf(
         except Exception as exc:
             shutil.rmtree(job_dir, ignore_errors=True)
             raise HTTPException(status_code=500, detail="Unexpected score recognition error") from exc
+
+
+@app.post("/v1/musicxml-to-midi")
+async def convert_musicxml_to_midi(
+    file: Annotated[UploadFile, File(description="Compressed MusicXML score to render as MIDI")],
+    x_omr_token: Annotated[str | None, Header()] = None,
+):
+    require_token(x_omr_token)
+
+    filename = Path(file.filename or "score.mxl").name
+    if Path(filename).suffix.lower() != ".mxl":
+        raise HTTPException(status_code=415, detail="Only compressed MusicXML (.mxl) scores are supported")
+
+    payload = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(payload) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="MusicXML exceeds the configured upload limit")
+
+    async with job_semaphore:
+        job_dir = Path(tempfile.mkdtemp(prefix="midi-", dir=TEMP_ROOT))
+        try:
+            input_path = job_dir / "score.mxl"
+            midi_path = job_dir / "preview.mid"
+            input_path.write_bytes(payload)
+            validate_mxl(input_path)
+            await asyncio.to_thread(musicxml_to_midi, input_path, midi_path)
+            return FileResponse(
+                midi_path,
+                media_type="audio/midi",
+                filename="preview.mid",
+                background=BackgroundTask(shutil.rmtree, job_dir, ignore_errors=True),
+            )
+        except HTTPException:
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise
+        except Exception as exc:
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise HTTPException(status_code=422, detail="MusicXML could not be rendered as MIDI") from exc

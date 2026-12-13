@@ -14,12 +14,33 @@ import app as worker
 
 
 def make_mxl(path: Path) -> None:
+    parts = [
+        ("P1", "Soprano", "C", "5"),
+        ("P2", "Alto", "A", "4"),
+        ("P3", "Tenor", "E", "4"),
+        ("P4", "Bass", "C", "3"),
+    ]
+    part_list = "".join(
+        f'<score-part id="{part_id}"><part-name>{name}</part-name></score-part>'
+        for part_id, name, _, _ in parts
+    )
+    score_parts = "".join(
+        f'<part id="{part_id}"><measure number="1"><attributes><divisions>1</divisions>'
+        '<time><beats>4</beats><beat-type>4</beat-type></time></attributes>'
+        f'<note><pitch><step>{step}</step><octave>{octave}</octave></pitch>'
+        '<duration>1</duration><type>quarter</type></note></measure></part>'
+        for part_id, _, step, octave in parts
+    )
+    score_xml = (
+        '<?xml version="1.0"?><score-partwise version="3.1">'
+        f"<part-list>{part_list}</part-list>{score_parts}</score-partwise>"
+    )
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(
             "META-INF/container.xml",
             '<?xml version="1.0"?><container><rootfiles><rootfile full-path="score.xml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>',
         )
-        archive.writestr("score.xml", "<score-partwise version='3.1'><part-list/></score-partwise>")
+        archive.writestr("score.xml", score_xml)
 
 
 def client(monkeypatch, tmp_path):
@@ -95,3 +116,40 @@ def test_recognition_returns_validated_musicxml(monkeypatch, tmp_path):
     assert response.headers["x-omr-engine"] == "Audiveris 5.11.0"
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         assert "score.xml" in archive.namelist()
+
+
+def test_musicxml_to_midi_returns_valid_midi(monkeypatch, tmp_path):
+    c = client(monkeypatch, tmp_path)
+    monkeypatch.setattr(worker, "MAX_UPLOAD_BYTES", 8192)
+    mxl_path = tmp_path / "input.mxl"
+    make_mxl(mxl_path)
+    response = c.post(
+        "/v1/musicxml-to-midi",
+        headers={"X-OMR-Token": "test-secret"},
+        files={"file": ("score.mxl", mxl_path.read_bytes(), "application/vnd.recordare.musicxml")},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/midi"
+    assert response.content.startswith(b"MThd")
+    midi_path = tmp_path / "preview.mid"
+    midi_path.write_bytes(response.content)
+    from music21 import converter
+
+    midi_score = converter.parse(str(midi_path))
+    assert [
+        note.pitch.nameWithOctave
+        for part in midi_score.parts
+        for note in part.recurse().notes
+    ] == ["C5", "A4", "E4", "C3"]
+
+
+def test_musicxml_to_midi_rejects_non_mxl(monkeypatch, tmp_path):
+    c = client(monkeypatch, tmp_path)
+    response = c.post(
+        "/v1/musicxml-to-midi",
+        headers={"X-OMR-Token": "test-secret"},
+        files={"file": ("score.pdf", b"%PDF-1.7", "application/pdf")},
+    )
+
+    assert response.status_code == 415

@@ -3,6 +3,7 @@ import { Button } from "@/app/components/ui/button";
 import { Badge } from "@/app/components/ui/badge";
 import { toast } from "sonner";
 import { Check, Download, FileMusic, Loader2, X } from "lucide-react";
+import MidiPreviewPlayer from "@/app/components/MidiPreviewPlayer";
 
 type Preview = {
   id: string;
@@ -110,7 +111,7 @@ export default function ScorePreviewControls({ compositionId }: { compositionId:
         <Badge variant={preview?.status === "approved" ? "default" : "secondary"}>{label}</Badge>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Converts the uploaded notation into MusicXML. The result must be checked against the PDF before audio playback can be enabled.
+        Converts the PDF into MusicXML and combined-part MIDI. Check the recognized score against the PDF and approve it before listening.
       </p>
       {preview?.error_message && <p className="mt-2 text-xs text-destructive">{preview.error_message}</p>}
       {preview?.page_count && <p className="mt-2 text-xs text-muted-foreground">{preview.page_count} pages · {preview.engine_version || "Audiveris"}</p>}
@@ -127,7 +128,14 @@ export default function ScorePreviewControls({ compositionId }: { compositionId:
           <Button type="button" size="sm" variant="destructive" onClick={() => review("rejected")} disabled={reviewing}><X className="mr-2 h-4 w-4" /> Reject</Button>
         </>}
       </div>
-      {preview?.playable && <p className="mt-2 text-xs text-muted-foreground">Score review approved. Browser audio rendering is the next integration stage.</p>}
+      {preview?.playable && (
+        <MidiPreviewPlayer
+          midiUrl={`/api/compositions/score-preview/${preview.id}/midi`}
+          requestHeaders={authHeaders()}
+          previewRatio={0.5}
+          className="mt-3"
+        />
+      )}
     </div>
   );
 }
