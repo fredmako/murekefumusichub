@@ -154,6 +154,38 @@ class ScorePreviewController extends Controller
         ]);
     }
 
+    public function downloadMidi(Request $request, string $id)
+    {
+        $composerId = $this->currentComposerId($request);
+        if (!$composerId) {
+            return response()->json(["message" => "A composer profile is required."], 403);
+        }
+
+        $preview = DB::table("composition_score_previews as previews")
+            ->join("compositions", "compositions.id", "=", "previews.composition_id")
+            ->where("previews.id", $id)
+            ->where("compositions.composer_id", $composerId)
+            ->first(["previews.status", "previews.review_status", "previews.midi_path"]);
+
+        if (!$preview) {
+            return response()->json(["message" => "Score preview not found."], 404);
+        }
+        if ($preview->status !== "approved" || $preview->review_status !== "approved" || !$preview->midi_path) {
+            return response()->json(["message" => "Approved score preview audio is not available yet."], 409);
+        }
+
+        $binary = app(SupabaseStorageService::class)->download("compositions", $preview->midi_path);
+        if ($binary === null || strlen($binary) < 14 || substr($binary, 0, 4) !== "MThd") {
+            return response()->json(["message" => "Score preview MIDI file not found or invalid."], 404);
+        }
+
+        return response($binary, 200, [
+            "Content-Type" => "audio/midi",
+            "Content-Disposition" => 'inline; filename="score-preview.mid"',
+            "Cache-Control" => "private, no-store",
+        ]);
+    }
+
     public function review(Request $request, string $id)
     {
         $validated = $request->validate([
@@ -210,7 +242,9 @@ class ScorePreviewController extends Controller
             "error_message" => $preview->error_message,
             "created_at" => $preview->created_at,
             "updated_at" => $preview->updated_at,
-            "playable" => $preview->status === "approved" && $preview->review_status === "approved",
+            "playable" => $preview->status === "approved"
+                && $preview->review_status === "approved"
+                && !empty($preview->midi_path),
         ];
     }
 }
