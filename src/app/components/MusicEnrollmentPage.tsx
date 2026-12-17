@@ -37,12 +37,21 @@ import { buildLoginPath, persistPostLoginRedirect } from "@/lib/authRedirect";
 import { formatKesAmount } from "@/lib/currency";
 
 const musicClasses = [
-  "Piano",
-  "Guitar",
-  "Vocal Training",
-  "Music Theory",
-  "Trumpet",
-  "Ensemble Performance",
+  "Voice & Singing",
+  "Traditional Vocal Music & Chants",
+  "Piano & Keyboard",
+  "Brass",
+  "Woodwind",
+  "Strings",
+  "Percussion & Drums",
+  "Music Theory & Composition",
+  "Choir & Vocal Ensemble",
+  "Brass Band",
+  "Orchestra",
+  "Wind Ensemble",
+  "String Ensemble",
+  "Percussion Ensemble",
+  "Mixed Instrumental Ensemble",
 ];
 
 const skillLevels = ["beginner", "intermediate", "advanced"];

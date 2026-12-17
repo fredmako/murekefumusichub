@@ -167,6 +167,12 @@ const LearnerDashboard = React.lazy(() =>
   })),
 );
 
+const TeacherDashboard = React.lazy(() =>
+  import("./components/TeacherDashboard").then((m) => ({
+    default: (m as any).TeacherDashboard ?? (m as any).default,
+  })),
+);
+
 const CheckoutPage = React.lazy(() =>
   import("./pages/CheckoutPage").then((m) => ({
     default: (m as any).CheckoutPage ?? (m as any).default,
@@ -847,6 +853,17 @@ export default function App() {
                   element={
                     <DashboardWrapper
                       Component={LearnerDashboard}
+                      cart={cart}
+                      onClearCart={handleClearCart}
+                      onRemoveFromCart={handleRemoveFromCart}
+                    />
+                  }
+                />
+                <Route
+                  path="/teacher"
+                  element={
+                    <DashboardWrapper
+                      Component={TeacherDashboard}
                       cart={cart}
                       onClearCart={handleClearCart}
                       onRemoveFromCart={handleRemoveFromCart}
