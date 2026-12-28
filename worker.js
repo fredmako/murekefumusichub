@@ -1187,14 +1187,6 @@ app.post('/api/support/admin/tickets/:id/reject', async (c) => {
      VALUES (?, ?)`
   ).bind(threadId, admin.id).run();
 
-  const { results: rejectionRows } = await c.env.DB.prepare(
-    'SELECT COUNT(*) AS count FROM support_ticket_rejections WHERE thread_id = ?'
-  ).bind(threadId).all();
-  const rejectedByAllAdmins = (await getActiveSupportAdminIds(c))
-    .every((adminId) => {
-      return (rejectionRows[0]?.count || 0) >= 1;
-    }) && (await getActiveSupportAdminIds(c)).length > 0;
-
   const { results: admins } = await c.env.DB.prepare(
     `SELECT COUNT(DISTINCT u.id) AS count
      FROM users u
@@ -1209,7 +1201,7 @@ app.post('/api/support/admin/tickets/:id/reject', async (c) => {
     'SELECT COUNT(DISTINCT admin_user_id) AS count FROM support_ticket_rejections WHERE thread_id = ?'
   ).bind(threadId).all();
   const rejectionCount = Number(rejectedAdmins[0]?.count || 0);
-  const allRejected = totalAdmins > 0 ? rejectionCount >= totalAdmins : admin.id;
+  const allRejected = totalAdmins > 0 ? rejectionCount >= totalAdmins : true;
 
   let notifyUser = false;
   if (allRejected) {
