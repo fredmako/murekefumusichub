@@ -585,7 +585,7 @@ export default function App() {
 
       detail.message = normalizedMessage;
       detail.rawMessage = rawMessage;
-      if (shouldOfferReport(rawMessage, status)) {
+      if (detail.reportable || shouldOfferReport(rawMessage, status)) {
         detail.reportable = true;
         if (!detail.actions.includes("report")) {
           detail.actions = [...detail.actions, "report"];
