@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Users,
@@ -303,6 +303,9 @@ export function AdminPanel() {
   const [supportTicketsLoading, setSupportTicketsLoading] = useState(false);
   const [supportThreadsLoading, setSupportThreadsLoading] = useState(false);
   const [supportMessagesLoading, setSupportMessagesLoading] = useState(false);
+  const supportTicketsRequestRef = useRef(false);
+  const supportThreadsRequestRef = useRef(false);
+  const supportMessagesRequestRef = useRef(false);
   const [processingAction, setProcessingAction] = useState<string | null>(null);
   const [newInviteEmail, setNewInviteEmail] = useState("");
   const [isServiceMenuCollapsed, setIsServiceMenuCollapsed] = useState(false);
@@ -606,29 +609,34 @@ export function AdminPanel() {
     setRequests(ensureArray<any>(data, ["requests"]));
   };
 
-  const fetchSupportTickets = async () => {
-    if (supportTicketsLoading) return;
-    setSupportTicketsLoading(true);
+  const fetchSupportTickets = async (background = false) => {
+    if (supportTicketsRequestRef.current) return;
+    supportTicketsRequestRef.current = true;
+    if (!background) setSupportTicketsLoading(true);
     try {
       const tickets = await supportService.getAdminTicketQueue();
-      setSupportTickets(ensureArray<any>(tickets, ["tickets", "threads"]));
+      const nextTickets = ensureArray<any>(tickets, ["tickets", "threads"]);
+      setSupportTickets((current) => JSON.stringify(current) === JSON.stringify(nextTickets) ? current : nextTickets);
     } catch (error: any) {
       console.error("[admin-support] fetch tickets failed:", error);
-      toast.error(error?.message || "Failed to load support tickets");
+      if (!background) toast.error(error?.message || "Failed to load support tickets");
     } finally {
-      setSupportTicketsLoading(false);
+      supportTicketsRequestRef.current = false;
+      if (!background) setSupportTicketsLoading(false);
     }
   };
 
   const fetchSupportThreads = async (
     stateOverride: "all" | "unread" | "read" = supportStateFilter,
+    background = false,
   ) => {
-    if (supportThreadsLoading) return;
-    setSupportThreadsLoading(true);
+    if (supportThreadsRequestRef.current) return;
+    supportThreadsRequestRef.current = true;
+    if (!background) setSupportThreadsLoading(true);
     try {
       const threads = await supportService.getAdminThreads(stateOverride);
       const nextThreads = ensureArray<any>(threads, ["threads", "tickets"]);
-      setSupportThreads(nextThreads);
+      setSupportThreads((current) => JSON.stringify(current) === JSON.stringify(nextThreads) ? current : nextThreads);
       setSelectedSupportThreadId((currentSelected) => {
         if (!currentSelected) return nextThreads[0]?.id || null;
         const stillExists = nextThreads.some(
@@ -638,18 +646,21 @@ export function AdminPanel() {
       });
     } catch (error: any) {
       console.error("[admin-support] fetch threads failed:", error);
-      toast.error(error?.message || "Failed to load support chats");
+      if (!background) toast.error(error?.message || "Failed to load support chats");
     } finally {
-      setSupportThreadsLoading(false);
+      supportThreadsRequestRef.current = false;
+      if (!background) setSupportThreadsLoading(false);
     }
   };
 
-  const fetchSupportMessages = async (threadId: string, markRead = true) => {
-    if (!threadId) return;
-    setSupportMessagesLoading(true);
+  const fetchSupportMessages = async (threadId: string, markRead = true, background = false) => {
+    if (!threadId || supportMessagesRequestRef.current) return;
+    supportMessagesRequestRef.current = true;
+    if (!background) setSupportMessagesLoading(true);
     try {
       const response = await supportService.getThreadMessages(threadId);
-      setSupportMessages(ensureArray<any>(response?.messages, ["messages"]));
+      const nextMessages = ensureArray<any>(response?.messages, ["messages"]);
+      setSupportMessages((current) => JSON.stringify(current) === JSON.stringify(nextMessages) ? current : nextMessages);
 
       if (markRead && response?.thread?.is_admin_unread) {
         await supportService.markThreadRead(threadId).catch(() => null);
@@ -657,9 +668,10 @@ export function AdminPanel() {
       }
     } catch (error: any) {
       console.error("[admin-support] fetch messages failed:", error);
-      toast.error(error?.message || "Failed to load support messages");
+      if (!background) toast.error(error?.message || "Failed to load support messages");
     } finally {
-      setSupportMessagesLoading(false);
+      supportMessagesRequestRef.current = false;
+      if (!background) setSupportMessagesLoading(false);
     }
   };
 
@@ -763,9 +775,9 @@ export function AdminPanel() {
 
     // Poll for new support tickets every 5 seconds instead of realtime channel
     const pollInterval = window.setInterval(() => {
-      void fetchSupportTickets();
-      void fetchSupportThreads();
-    }, 5000);
+      void fetchSupportTickets(true);
+      void fetchSupportThreads(supportStateFilter, true);
+    }, 15000);
 
     return () => {
       window.clearInterval(pollInterval);
@@ -778,9 +790,9 @@ export function AdminPanel() {
 
     // Poll for new messages every 3 seconds instead of realtime channel
     const pollInterval = window.setInterval(() => {
-      void fetchSupportMessages(selectedSupportThreadId, true);
-      void fetchSupportThreads();
-    }, 3000);
+      void fetchSupportMessages(selectedSupportThreadId, true, true);
+      void fetchSupportThreads(supportStateFilter, true);
+    }, 10000);
 
     return () => {
       window.clearInterval(pollInterval);
