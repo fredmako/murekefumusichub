@@ -523,7 +523,7 @@ export async function apiRequest<T>(
         message: safeMessage || "The support ticket action could not be completed.",
         rawMessage,
         status: response.status,
-        source: `${method} ${endpoint}`,
+        source: `${method} ${endpoint.replace(/^\/support\/admin\/tickets\/[^/]+/, "/support/admin/tickets/:id")}`,
         reportable: true,
         actions: ["ok", "report"],
       });
