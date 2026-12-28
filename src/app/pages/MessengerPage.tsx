@@ -231,14 +231,14 @@ export function MessengerPage() {
   );
 
   const loadThreads = useCallback(
-    async (preserveSelection = true, force = false) => {
+    async (preserveSelection = true, force = false, background = false) => {
       if (!appUser?.id) return;
       if (threadsLoadRef.current) return;
       if (!force && Date.now() - lastThreadsErrorAt.current < 8000) return;
 
       const requestId = ++threadsRequestId.current;
       threadsLoadRef.current = true;
-      setLoadingThreads(true);
+      if (!background && threads.length === 0) setLoadingThreads(true);
 
       const timeoutHandle = window.setTimeout(() => {
         if (requestId !== threadsRequestId.current) return;
@@ -251,7 +251,7 @@ export function MessengerPage() {
         if (requestId !== threadsRequestId.current) return;
 
         const nextThreads = inbox?.threads || [];
-        setThreads(nextThreads);
+        setThreads((current) => JSON.stringify(current) === JSON.stringify(nextThreads) ? current : nextThreads);
         setThreadsError(null);
         lastThreadsErrorAt.current = 0;
 
@@ -277,21 +277,21 @@ export function MessengerPage() {
         window.clearTimeout(timeoutHandle);
         if (requestId === threadsRequestId.current) {
           threadsLoadRef.current = false;
-          setLoadingThreads(false);
+          if (!background) setLoadingThreads(false);
         }
       }
     },
-    [appUser?.id],
+    [appUser?.id, threads.length],
   );
 
   const loadMessages = useCallback(
-    async (threadId: string, markRead = true, force = false) => {
+    async (threadId: string, markRead = true, force = false, background = false) => {
       if (messagesLoadRef.current) return;
       if (!force && Date.now() - lastMessagesErrorAt.current < 8000) return;
 
       const requestId = ++messagesRequestId.current;
       messagesLoadRef.current = true;
-      setLoadingMessages(true);
+      if (!background && messages.length === 0) setLoadingMessages(true);
 
       const timeoutHandle = window.setTimeout(() => {
         if (requestId !== messagesRequestId.current) return;
@@ -303,7 +303,8 @@ export function MessengerPage() {
         const response = await supportService.getThreadMessages(threadId);
         if (requestId !== messagesRequestId.current) return;
 
-        setMessages(response?.messages || []);
+        const nextMessages = response?.messages || [];
+        setMessages((current) => JSON.stringify(current) === JSON.stringify(nextMessages) ? current : nextMessages);
         setMessagesError(null);
         lastMessagesErrorAt.current = 0;
 
@@ -320,11 +321,11 @@ export function MessengerPage() {
         window.clearTimeout(timeoutHandle);
         if (requestId === messagesRequestId.current) {
           messagesLoadRef.current = false;
-          setLoadingMessages(false);
+          if (!background) setLoadingMessages(false);
         }
       }
     },
-    [loadThreads],
+    [loadThreads, messages.length],
   );
 
   useEffect(() => {
@@ -376,8 +377,8 @@ export function MessengerPage() {
 
     // Poll for new threads every 5 seconds instead of realtime channel
     const pollInterval = window.setInterval(() => {
-      void loadThreads(true);
-    }, 5000);
+      void loadThreads(true, false, true);
+    }, 15000);
 
     return () => {
       window.clearInterval(pollInterval);
@@ -390,9 +391,9 @@ export function MessengerPage() {
 
     // Poll for new messages every 3 seconds instead of realtime channel
     const pollInterval = window.setInterval(() => {
-      void loadMessages(selectedThreadId, true, true);
-      void loadThreads(false, true);
-    }, 3000);
+      void loadMessages(selectedThreadId, true, true, true);
+      void loadThreads(false, true, true);
+    }, 10000);
 
     return () => {
       window.clearInterval(pollInterval);
