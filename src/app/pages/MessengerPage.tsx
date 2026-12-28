@@ -238,7 +238,7 @@ export function MessengerPage() {
 
       const requestId = ++threadsRequestId.current;
       threadsLoadRef.current = true;
-      if (!background && threads.length === 0) setLoadingThreads(true);
+      if (!background) setLoadingThreads(true);
 
       const timeoutHandle = window.setTimeout(() => {
         if (requestId !== threadsRequestId.current) return;
@@ -291,7 +291,7 @@ export function MessengerPage() {
 
       const requestId = ++messagesRequestId.current;
       messagesLoadRef.current = true;
-      if (!background && messages.length === 0) setLoadingMessages(true);
+      if (!background) setLoadingMessages(true);
 
       const timeoutHandle = window.setTimeout(() => {
         if (requestId !== messagesRequestId.current) return;
