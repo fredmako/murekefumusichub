@@ -512,14 +512,30 @@ export async function apiRequest<T>(
     }
 
     const safeMessage = simplifyErrorMessage(rawMessage, response.status);
+    const isSupportTicketAction =
+      endpoint.startsWith("/support/admin/tickets/") && method !== "GET";
 
-    if ((response.status >= 500) || response.status === 503 || response.status === 408) {
+    if (isSupportTicketAction) {
+      dispatchAppError({
+        title: response.status === 404
+          ? "Support ticket action unavailable"
+          : "Support ticket action failed",
+        message: safeMessage || "The support ticket action could not be completed.",
+        rawMessage,
+        status: response.status,
+        source: `${method} ${endpoint.replace(/^\/support\/admin\/tickets\/[^/]+/, "/support/admin/tickets/:id")}`,
+        reportable: true,
+        actions: ["ok", "report"],
+      });
+    } else if ((response.status >= 500) || response.status === 503 || response.status === 408) {
       dispatchAppError({
         title: response.status >= 500 ? "Server error" : "Connection issue",
         message: safeMessage || "A request failed.",
         rawMessage,
         status: response.status,
-        actions: response.status >= 500 ? ["refresh", "exit", "ok"] : ["refresh", "ok"],
+        source: `${method} ${endpoint}`,
+        reportable: true,
+        actions: response.status >= 500 ? ["refresh", "exit", "ok", "report"] : ["refresh", "ok", "report"],
       });
     }
 

@@ -14,7 +14,8 @@
     {
       "binding": "DB",
       "database_name": "murekefu-db",
-      "database_id": "117b6082-cd56-40d8-8f77-85b8d4e8f19e"
+      "database_id": "117b6082-cd56-40d8-8f77-85b8d4e8f19e",
+      "migrations_dir": "d1_migrations"
     }
   ],
 

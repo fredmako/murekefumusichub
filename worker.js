@@ -934,14 +934,20 @@ app.post('/api/support/threads', async (c) => {
   if (!user) return c.json({ message: 'Unauthorized' }, 401);
   const body = await c.req.json();
   const id = generateId();
+  const initialMessage = String(body.message || '').trim();
   await c.env.DB.prepare(
-    'INSERT INTO support_threads (id, requester_user_id, subject, context, status) VALUES (?, ?, ?, ?, ?)'
-  ).bind(id, user.id, body.subject || 'Support Request', body.context || null, 'open').run();
-  if (body.message) {
+    `INSERT INTO support_threads
+      (id, requester_user_id, subject, context, status, last_message_preview,
+       last_sender_role, last_message_at, is_user_unread, deleted_by_admin, expires_at)
+     VALUES (?, ?, ?, ?, 'open', ?, ?, CASE WHEN ? <> '' THEN datetime('now') ELSE NULL END,
+       0, 0, datetime('now', '+30 days'))`
+  ).bind(id, user.id, body.subject || 'Support Request', body.context || null,
+    initialMessage.slice(0, 500), initialMessage ? 'member' : null, initialMessage).run();
+  if (initialMessage) {
     const msgId = generateId();
     await c.env.DB.prepare(
       'INSERT INTO support_messages (id, thread_id, sender_user_id, sender_role, message) VALUES (?, ?, ?, ?, ?)'
-    ).bind(msgId, id, user.id, 'member', body.message).run();
+    ).bind(msgId, id, user.id, 'member', initialMessage).run();
   }
   return c.json({ success: true, threadId: id });
 });
@@ -956,6 +962,12 @@ app.get('/api/support/threads/:id/messages', async (c) => {
   const thread = threads[0];
   if (!thread) return c.json({ message: 'That item could not be found. Please refresh and try again.' }, 404);
   const isAdmin = user.roles.includes('admin');
+  if (isAdmin && thread.assigned_admin_user_id && thread.assigned_admin_user_id !== user.id) {
+    return c.json({ message: 'This chat is assigned to another admin' }, 403);
+  }
+  if (isAdmin && !thread.assigned_admin_user_id) {
+    return c.json({ message: 'Pick the ticket before opening its messages' }, 409);
+  }
   if (!isAdmin && thread.requester_user_id !== user.id) return c.json({ message: 'Forbidden' }, 403);
   const { results: messages } = await c.env.DB.prepare(
     'SELECT * FROM support_messages WHERE thread_id = ? ORDER BY created_at ASC'
@@ -983,8 +995,15 @@ app.post('/api/support/threads/:id/messages', async (c) => {
     'INSERT INTO support_messages (id, thread_id, sender_user_id, sender_role, message) VALUES (?, ?, ?, ?, ?)'
   ).bind(messageId, threadId, user.id, senderRole, message).run();
   await c.env.DB.prepare(
-    "UPDATE support_threads SET updated_at = datetime('now'), is_admin_unread = ? WHERE id = ?"
-  ).bind(isAdmin ? 0 : 1, threadId).run();
+    `UPDATE support_threads
+     SET updated_at = datetime('now'),
+         last_message_preview = ?,
+         last_sender_role = ?,
+         last_message_at = datetime('now'),
+         is_admin_unread = ?,
+         is_user_unread = ?
+     WHERE id = ?`
+  ).bind(message.slice(0, 500), senderRole, isAdmin ? 0 : 1, isAdmin ? 1 : 0, threadId).run();
   const { results: saved } = await c.env.DB.prepare(
     'SELECT * FROM support_messages WHERE id = ? LIMIT 1'
   ).bind(messageId).all();
@@ -1005,9 +1024,14 @@ app.post('/api/support/threads/:id/read', async (c) => {
   if (!thread) return c.json({ message: 'That item could not be found. Please refresh and try again.' }, 404);
   const isAdmin = user.roles.includes('admin');
   if (!isAdmin && thread.requester_user_id !== user.id) return c.json({ message: 'Forbidden' }, 403);
-  if (isAdmin) {
-    await c.env.DB.prepare('UPDATE support_threads SET is_admin_unread = 0 WHERE id = ?').bind(threadId).run();
+  if (isAdmin && thread.assigned_admin_user_id !== user.id) {
+    return c.json({ message: 'This chat is not assigned to you' }, 403);
   }
+  await c.env.DB.prepare(
+    isAdmin
+      ? 'UPDATE support_threads SET is_admin_unread = 0 WHERE id = ?'
+      : 'UPDATE support_threads SET is_user_unread = 0 WHERE id = ?'
+  ).bind(threadId).run();
   const { results: updated } = await c.env.DB.prepare(
     'SELECT * FROM support_threads WHERE id = ? LIMIT 1'
   ).bind(threadId).all();
@@ -1016,29 +1040,222 @@ app.post('/api/support/threads/:id/read', async (c) => {
 
 // ========== ADMIN SUPPORT ==========
 
+async function getActiveSupportAdminIds(c) {
+  const { results } = await c.env.DB.prepare(
+    `SELECT DISTINCT u.id
+     FROM users u
+     LEFT JOIN user_roles ur ON ur.user_id = u.id
+     LEFT JOIN roles r ON r.id = ur.role_id
+     LEFT JOIN admin_emails ae ON LOWER(ae.email) = LOWER(u.email) AND ae.is_active = 1
+     WHERE COALESCE(u.is_active, 1) = 1
+       AND (r.name = 'admin' OR ae.id IS NOT NULL)`
+  ).all();
+  return (results || []).map((row) => row.id).filter(Boolean);
+}
+
+async function getSupportThreadWithRequester(c, threadId) {
+  const { results } = await c.env.DB.prepare(
+    `SELECT t.*,
+            u.id AS requester_id,
+            u.email AS requester_email,
+            u.display_name AS requester_display_name,
+            u.avatar_url AS requester_avatar_url
+     FROM support_threads t
+     LEFT JOIN users u ON u.id = t.requester_user_id
+     WHERE t.id = ? LIMIT 1`
+  ).bind(threadId).all();
+  const row = results[0];
+  if (!row) return null;
+  return {
+    ...row,
+    requester: row.requester_id ? {
+      id: row.requester_id,
+      email: row.requester_email || null,
+      display_name: row.requester_display_name || null,
+      avatar_url: row.requester_avatar_url || null,
+    } : null,
+  };
+}
+
 app.get('/api/support/admin/tickets', async (c) => {
   const admin = await requireAdmin(c);
   if (admin.error) return c.json({ error: admin.error }, admin.status);
-  const limit = parseInt(c.req.query('limit') || '200');
-  const { results } = await c.env.DB.prepare('SELECT * FROM support_threads ORDER BY updated_at DESC LIMIT ?').bind(limit).all();
-  return c.json({ tickets: results });
+  const rawLimit = Number.parseInt(c.req.query('limit') || '200', 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 1000) : 200;
+  const { results } = await c.env.DB.prepare(
+    `SELECT t.*,
+            u.id AS requester_id,
+            u.email AS requester_email,
+            u.display_name AS requester_display_name,
+            u.avatar_url AS requester_avatar_url,
+            (SELECT COUNT(*) FROM support_ticket_rejections r WHERE r.thread_id = t.id) AS ticket_rejection_count
+     FROM support_threads t
+     LEFT JOIN users u ON u.id = t.requester_user_id
+     WHERE COALESCE(t.deleted_by_admin, 0) = 0
+       AND t.assigned_admin_user_id IS NULL
+       AND t.status IN ('pending', 'open')
+       AND NOT EXISTS (
+         SELECT 1 FROM support_ticket_rejections mine
+         WHERE mine.thread_id = t.id AND mine.admin_user_id = ?
+       )
+     ORDER BY COALESCE(t.last_message_at, t.updated_at, t.created_at) DESC
+     LIMIT ?`
+  ).bind(admin.id, limit).all();
+  const tickets = (results || []).map((row) => ({
+    ...row,
+    requester: row.requester_id ? {
+      id: row.requester_id,
+      email: row.requester_email || null,
+      display_name: row.requester_display_name || null,
+      avatar_url: row.requester_avatar_url || null,
+    } : null,
+  }));
+  return c.json({ tickets });
+});
+
+app.post('/api/support/admin/tickets/:id/pick', async (c) => {
+  const admin = await requireAdmin(c);
+  if (admin.error) return c.json({ error: admin.error }, admin.status);
+  const threadId = c.req.param('id');
+  const thread = await getSupportThreadWithRequester(c, threadId);
+  if (!thread) return c.json({ message: 'Ticket not found' }, 404);
+  if (thread.deleted_by_admin) return c.json({ message: 'Ticket is not available' }, 409);
+  if (['expired', 'rejected', 'deleted', 'resolved'].includes(String(thread.status || '').toLowerCase())) {
+    return c.json({ message: 'Ticket is closed and cannot be picked' }, 409);
+  }
+  if (thread.assigned_admin_user_id && thread.assigned_admin_user_id !== admin.id) {
+    return c.json({ message: 'Ticket already assigned to another admin' }, 409);
+  }
+  if (thread.assigned_admin_user_id === admin.id) {
+    return c.json({ success: true, alreadyAssigned: true, thread });
+  }
+  if (!['pending', 'open'].includes(String(thread.status || '').toLowerCase())) {
+    return c.json({ message: 'Ticket cannot be picked in its current state' }, 409);
+  }
+
+  await c.env.DB.prepare(
+    'DELETE FROM support_ticket_rejections WHERE thread_id = ? AND admin_user_id = ?'
+  ).bind(threadId, admin.id).run();
+
+  const updated = await c.env.DB.prepare(
+    `UPDATE support_threads
+     SET assigned_admin_user_id = ?, assigned_at = datetime('now'),
+         status = 'active', updated_at = datetime('now')
+     WHERE id = ? AND assigned_admin_user_id IS NULL
+       AND COALESCE(deleted_by_admin, 0) = 0
+       AND status IN ('pending', 'open')`
+  ).bind(admin.id, threadId).run();
+
+  if (!updated.meta?.changes) {
+    const latest = await getSupportThreadWithRequester(c, threadId);
+    if (!latest) return c.json({ message: 'Ticket not found' }, 404);
+    return c.json({
+      message: latest.assigned_admin_user_id
+        ? 'Ticket was picked by another admin'
+        : 'Ticket is no longer available',
+      thread: latest,
+    }, 409);
+  }
+
+  const picked = await getSupportThreadWithRequester(c, threadId);
+  return c.json({ success: true, thread: picked });
+});
+
+app.post('/api/support/admin/tickets/:id/reject', async (c) => {
+  const admin = await requireAdmin(c);
+  if (admin.error) return c.json({ error: admin.error }, admin.status);
+  const threadId = c.req.param('id');
+  const thread = await getSupportThreadWithRequester(c, threadId);
+  if (!thread) return c.json({ message: 'Ticket not found' }, 404);
+  if (thread.deleted_by_admin) return c.json({ message: 'Ticket is not available' }, 409);
+  if (['expired', 'rejected', 'deleted', 'resolved'].includes(String(thread.status || '').toLowerCase())) {
+    return c.json({ message: 'Ticket is already closed' }, 409);
+  }
+  if (thread.assigned_admin_user_id) {
+    return c.json({
+      message: thread.assigned_admin_user_id === admin.id
+        ? 'Ticket is already assigned to you. Use the chat actions instead.'
+        : 'Ticket is already assigned to another admin',
+    }, 409);
+  }
+  if (!['pending', 'open'].includes(String(thread.status || '').toLowerCase())) {
+    return c.json({ message: 'Ticket cannot be rejected in its current state' }, 409);
+  }
+
+  await c.env.DB.prepare(
+    `INSERT OR IGNORE INTO support_ticket_rejections (thread_id, admin_user_id)
+     VALUES (?, ?)`
+  ).bind(threadId, admin.id).run();
+
+  const activeAdminIds = await getActiveSupportAdminIds(c);
+  const totalAdmins = activeAdminIds.length;
+  const { results: rejectedAdmins } = await c.env.DB.prepare(
+    'SELECT COUNT(DISTINCT admin_user_id) AS count FROM support_ticket_rejections WHERE thread_id = ?'
+  ).bind(threadId).all();
+  const rejectionCount = Number(rejectedAdmins[0]?.count || 0);
+  const allRejected = totalAdmins > 0 ? rejectionCount >= totalAdmins : true;
+
+  let notifyUser = false;
+  if (allRejected) {
+    const rejectionMessage = 'Your ticket was rejected by all available admins. Please open a new ticket if you still need help.';
+    await c.env.DB.prepare(
+      `UPDATE support_threads
+       SET status = 'rejected', is_admin_unread = 0, is_user_unread = 1,
+           last_sender_role = 'admin', last_message_preview = ?,
+           last_message_at = datetime('now'), updated_at = datetime('now')
+       WHERE id = ? AND assigned_admin_user_id IS NULL`
+    ).bind(rejectionMessage, threadId).run();
+    await c.env.DB.prepare(
+      `INSERT INTO support_messages (id, thread_id, sender_user_id, sender_role, message)
+       VALUES (?, ?, NULL, 'admin', ?)`
+    ).bind(generateId(), threadId, rejectionMessage).run();
+    notifyUser = true;
+  }
+
+  const updatedThread = await getSupportThreadWithRequester(c, threadId);
+  return c.json({
+    success: true,
+    rejectedByAllAdmins: Boolean(allRejected),
+    notifyUser,
+    thread: updatedThread,
+    rejectionCount,
+    requiredRejections: totalAdmins || 1,
+  });
 });
 
 app.get('/api/support/admin/threads', async (c) => {
   const admin = await requireAdmin(c);
   if (admin.error) return c.json({ error: admin.error }, admin.status);
-  const limit = parseInt(c.req.query('limit') || '200');
+  const rawLimit = Number.parseInt(c.req.query('limit') || '200', 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 1000) : 200;
   const state = c.req.query('state');
-  let query = 'SELECT * FROM support_threads';
-  const params = [];
-  if (state && state !== 'all') {
-    query += ' WHERE status = ?';
-    params.push(state);
+  let query = `SELECT t.*,
+                      u.id AS requester_id,
+                      u.email AS requester_email,
+                      u.display_name AS requester_display_name,
+                      u.avatar_url AS requester_avatar_url
+               FROM support_threads t
+               LEFT JOIN users u ON u.id = t.requester_user_id
+               WHERE t.assigned_admin_user_id = ?`;
+  const params = [admin.id];
+  if (state === 'unread') {
+    query += ' AND COALESCE(t.is_admin_unread, 0) = 1';
+  } else if (state === 'read') {
+    query += ' AND COALESCE(t.is_admin_unread, 0) = 0';
   }
-  query += ' ORDER BY updated_at DESC LIMIT ?';
+  query += ' ORDER BY COALESCE(t.last_message_at, t.updated_at, t.created_at) DESC LIMIT ?';
   params.push(limit);
   const { results } = await c.env.DB.prepare(query).bind(...params).all();
-  return c.json({ threads: results });
+  const threads = (results || []).map((row) => ({
+    ...row,
+    requester: row.requester_id ? {
+      id: row.requester_id,
+      email: row.requester_email || null,
+      display_name: row.requester_display_name || null,
+      avatar_url: row.requester_avatar_url || null,
+    } : null,
+  }));
+  return c.json({ threads });
 });
 
 // ========== ADMIN ==========
