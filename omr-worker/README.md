@@ -9,6 +9,7 @@ This isolated worker converts uploaded PDF sheet music into compressed MusicXML 
 - Requires a shared secret in the X-OMR-Token header.
 - Runs Audiveris in headless batch mode.
 - Returns a validated compressed MusicXML file.
+- Renders reviewed MusicXML to MIDI for combined-part browser previews.
 - Limits concurrent recognition jobs (one by default).
 - Keeps temporary processing files outside the application repository.
 
@@ -47,6 +48,17 @@ Example:
 ```bash
 curl -fS -X POST http://localhost:8080/v1/recognize -H "X-OMR-Token: $OMR_API_TOKEN" -F "file=@Nakubaliana.pdf" -o Nakubaliana.mxl
 ```
+
+### Render MusicXML as MIDI
+
+POST /v1/musicxml-to-midi
+
+- Header: X-OMR-Token: <shared-secret>
+- Content type: multipart/form-data
+- File field: file (.mxl)
+- Success: Standard MIDI file containing the score's parts together
+
+The application only makes this MIDI available after the composer approves the recognized notation.
 
 ## Configuration
 

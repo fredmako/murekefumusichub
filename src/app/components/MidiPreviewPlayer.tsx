@@ -13,6 +13,7 @@ interface MidiNoteEvent {
 
 export function MidiPreviewPlayer({
   midiUrl,
+  requestHeaders,
   previewSeconds = 25,
   previewRatio = 0.33,
   className,
@@ -20,6 +21,7 @@ export function MidiPreviewPlayer({
   onPreviewEnd,
 }: {
   midiUrl: string;
+  requestHeaders?: Record<string, string>;
   previewSeconds?: number;
   previewRatio?: number;
   className?: string;
@@ -98,7 +100,11 @@ export function MidiPreviewPlayer({
     if (midiRef.current && lastUrlRef.current === midiUrl) {
       return midiRef.current;
     }
-    const midi = await Midi.fromUrl(midiUrl);
+    const response = await fetch(midiUrl, { headers: requestHeaders });
+    if (!response.ok) {
+      throw new Error("Could not load the MIDI preview.");
+    }
+    const midi = new Midi(await response.arrayBuffer());
     midiRef.current = midi;
     lastUrlRef.current = midiUrl;
     return midi;
