@@ -2599,11 +2599,7 @@ export function AdminPanel() {
           </aside>
 
           <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col xl:overflow-hidden">
-            <div className="mb-3 flex items-center justify-between rounded-xl border border-border/70 bg-card/70 px-3 py-2 xl:hidden">
-              <span className="text-xs text-muted-foreground">Workspace</span>
-              <span className="text-sm font-semibold">{activeTabLabel}</span>
-              <span className="text-[11px] text-muted-foreground">Open Service Menu to switch</span>
-            </div>
+
 
             <div className="xl:flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
               {/* Overview */}
@@ -4146,7 +4142,7 @@ export function AdminPanel() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)]">
-                <div className={`min-w-0 space-y-4 ${supportMobileView === "conversation" ? "hidden md:block" : "block"}`}>
+                <div className={`min-w-0 space-y-4 ${supportMobileView === "conversation" ? "hidden 2xl:block" : "block"}`}>
                   <Collapsible open={isAdminChatComposerOpen} onOpenChange={setIsAdminChatComposerOpen}>
                     <div className="rounded-xl border border-border/70">
                       <CollapsibleTrigger asChild>
@@ -4420,7 +4416,7 @@ export function AdminPanel() {
                   </div>
                 </div>
 
-                <div className={`min-w-0 overflow-hidden rounded-xl border border-border/70 ${supportMobileView === "conversation" ? "block" : "hidden md:block"}`}>
+                <div className={`min-w-0 overflow-hidden rounded-xl border border-border/70 ${supportMobileView === "conversation" ? "block" : "hidden 2xl:block"}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
                     <div className="flex items-center gap-2">
                       <Button type="button" size="sm" variant="ghost" className="md:hidden" onClick={() => setSupportMobileView("queue")}>
