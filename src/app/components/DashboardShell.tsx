@@ -74,7 +74,6 @@ export function DashboardShell({
     className?.includes("arrangements-workspace");
   const [activeHash, setActiveHash] = useState(location.hash);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const activeNavItem = navItems.find(resolveActive) || navItems[0];
 
   useEffect(() => {
     setActiveHash(location.hash);
@@ -87,6 +86,9 @@ export function DashboardShell({
     if (item.path) return isPathActive(item.path, location);
     return false;
   };
+  const activeNavItem = navItems.find(resolveActive) || navItems[0];
+  const isCompactAdmin = className?.includes("admin-dashboard-shell");
+  const isCompactHeader = isCompactWorkspace || isCompactAdmin;
 
   const handleHashNavigation = (
     event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
@@ -193,19 +195,19 @@ export function DashboardShell({
 
   return (
     <section className={`dashboard-shell ${className || ""}`}>
-      <div className={isCompactWorkspace ? "space-y-3" : "space-y-6"}>
+      <div className={isCompactHeader ? "space-y-3" : "space-y-6"}>
         <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            {!isCompactWorkspace ? (
+            {!isCompactHeader ? (
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 Dashboard
               </p>
             ) : null}
-            <h1 className={isCompactWorkspace ? "text-xl font-semibold tracking-tight sm:text-2xl" : "mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"}>
+            <h1 className={isCompactHeader ? "text-xl font-semibold tracking-tight sm:text-2xl" : "mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"}>
               {title}
             </h1>
             {description ? (
-              <p className={isCompactWorkspace ? "mt-1 max-w-2xl text-xs text-muted-foreground" : "mt-2 max-w-2xl text-sm text-muted-foreground"}>
+              <p className={isCompactAdmin ? "mt-1 max-w-2xl text-xs text-muted-foreground line-clamp-1 sm:line-clamp-none" : isCompactWorkspace ? "mt-1 max-w-2xl text-xs text-muted-foreground" : "mt-2 max-w-2xl text-sm text-muted-foreground"}>
                 {description}
               </p>
             ) : null}
