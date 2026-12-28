@@ -1187,16 +1187,8 @@ app.post('/api/support/admin/tickets/:id/reject', async (c) => {
      VALUES (?, ?)`
   ).bind(threadId, admin.id).run();
 
-  const { results: admins } = await c.env.DB.prepare(
-    `SELECT COUNT(DISTINCT u.id) AS count
-     FROM users u
-     LEFT JOIN user_roles ur ON ur.user_id = u.id
-     LEFT JOIN roles r ON r.id = ur.role_id
-     LEFT JOIN admin_emails ae ON LOWER(ae.email) = LOWER(u.email) AND ae.is_active = 1
-     WHERE COALESCE(u.is_active, 1) = 1
-       AND (r.name = 'admin' OR ae.id IS NOT NULL)`
-  ).all();
-  const totalAdmins = Number(admins[0]?.count || 0);
+  const activeAdminIds = await getActiveSupportAdminIds(c);
+  const totalAdmins = activeAdminIds.length;
   const { results: rejectedAdmins } = await c.env.DB.prepare(
     'SELECT COUNT(DISTINCT admin_user_id) AS count FROM support_ticket_rejections WHERE thread_id = ?'
   ).bind(threadId).all();
