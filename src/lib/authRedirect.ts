@@ -23,7 +23,7 @@ export const sanitizeRedirectPath = (
   value: string | null | undefined,
   options: { allowAuthPath?: boolean } = {},
 ): string | null => {
-  if (!value) return null;
+  if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
 
