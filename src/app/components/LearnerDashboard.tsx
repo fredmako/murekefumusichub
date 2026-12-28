@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLearnerStatus } from "@/hooks/useLearnerStatus";
 import { buildLoginPath, persistPostLoginRedirect } from "@/lib/authRedirect";
 import { exportTableReportToPdf } from "@/lib/pdfReports";
+import { LearnerMusicWorkspace } from "@/app/components/LearnerMusicWorkspace";
 
 const LEARNER_ENROLLMENT_REPORT_FIELDS = [
   { key: "className", label: "Class" },
@@ -159,6 +160,7 @@ export function LearnerDashboard() {
         navItems={[
           { id: "overview", label: "Overview", path: "#learner-overview", icon: Sparkles },
           { id: "classes", label: "My Classes", path: "#learner-classes", icon: BookOpen },
+          { id: "learning", label: "My Learning", path: "#learner-learning", icon: Music },
           { id: "community", label: "Community", path: "#learner-community", icon: Users },
           { id: "reports", label: "Reporting", path: "#learner-reports", icon: FileDown },
           { id: "toolbox", label: "Toolbox", path: "#learner-toolbox", icon: ShieldCheck },
@@ -390,6 +392,15 @@ export function LearnerDashboard() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section id="learner-learning" className="space-y-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Learning studio</p>
+            <h2 className="mt-2 text-lg font-semibold">Practice, submit, and improve</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Your assignments, recordings, trainer assessments, practice journal, and lesson requests.</p>
+          </div>
+          <LearnerMusicWorkspace />
         </section>
 
         <section
