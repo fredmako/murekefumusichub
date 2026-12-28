@@ -216,10 +216,9 @@ export function Navbar({ cart = [] }: NavbarProps) {
   const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
   const goSignIn = () => {
-    persistPostLoginRedirect({
-      nextPath: `${pathname}${location.search}${location.hash}`,
-    });
-    navigate(buildLoginPath({ nextPath: pathname }));
+    const returnPath = `${pathname}${location.search}${location.hash}`;
+    persistPostLoginRedirect(returnPath);
+    navigate(buildLoginPath({ nextPath: returnPath }));
   };
 
   return (
