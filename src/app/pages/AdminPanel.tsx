@@ -310,6 +310,8 @@ export function AdminPanel() {
   const [newInviteEmail, setNewInviteEmail] = useState("");
   const [isServiceMenuCollapsed, setIsServiceMenuCollapsed] = useState(false);
   const [isMobileServiceMenuOpen, setIsMobileServiceMenuOpen] = useState(false);
+  const [supportMobileView, setSupportMobileView] = useState<"queue" | "conversation">("queue");
+  const [isAdminChatComposerOpen, setIsAdminChatComposerOpen] = useState(false);
   const [overviewMoreOpen, setOverviewMoreOpen] = useState(false);
   const [overviewActivityOpen, setOverviewActivityOpen] = useState(false);
   const [overviewLeaderboardOpen, setOverviewLeaderboardOpen] = useState(false);
@@ -2068,6 +2070,7 @@ export function AdminPanel() {
 
   return (
     <DashboardShell
+      className="admin-dashboard-shell"
       title="Admin Panel"
       description="Manage platform operations and monitor activity."
       actions={
@@ -2076,9 +2079,9 @@ export function AdminPanel() {
         </Button>
       }
     >
-      <div className="space-y-4 overflow-x-hidden sm:space-y-6 xl:flex xl:h-screen xl:flex-col xl:overflow-hidden">
+      <div className="space-y-2 overflow-x-hidden sm:space-y-4 xl:flex xl:h-screen xl:flex-col xl:overflow-hidden">
       <Card className="route-backdrop-panel border-white/15 bg-card/25 xl:hidden dark:border-white/10 dark:bg-card/25">
-        <CardContent className="space-y-3 p-3">
+        <CardContent className="space-y-2 p-2 sm:space-y-3 sm:p-3">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -2224,21 +2227,10 @@ export function AdminPanel() {
               </SheetContent>
             </Sheet>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-border/70 bg-muted/40 p-2">
-              <p className="text-[11px] text-muted-foreground">Open Tickets</p>
-              <p className="text-base font-semibold">{supportTickets.length}</p>
-            </div>
-            <div className="rounded-lg border border-border/70 bg-muted/40 p-2">
-              <p className="text-[11px] text-muted-foreground">Requests</p>
-              <p className="text-base font-semibold">{pendingRequests.length}</p>
-            </div>
-            <div className="rounded-lg border border-border/70 bg-muted/40 p-2">
-              <p className="text-[11px] text-muted-foreground">Payments</p>
-              <p className="text-base font-semibold">
-                {pendingPaymentReviewCount}
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+            <span>Tickets <strong className="text-foreground">{supportTickets.length}</strong></span>
+            <span>Requests <strong className="text-foreground">{pendingRequests.length}</strong></span>
+            <span>Payments <strong className="text-foreground">{pendingPaymentReviewCount}</strong></span>
           </div>
         </CardContent>
       </Card>
@@ -2619,42 +2611,7 @@ export function AdminPanel() {
           </aside>
 
           <div className="min-w-0 xl:flex xl:min-h-0 xl:flex-col xl:overflow-hidden">
-            <div className="w-full overflow-x-auto xl:hidden">
-              <TabsList className="h-auto min-w-max gap-2 rounded-xl border border-border/70 bg-card/90 p-1">
-                <TabsTrigger value="users" className="flex-none px-3">
-                  Users
-                </TabsTrigger>
-                <TabsTrigger value="support" className="flex-none gap-2 px-3">
-                  Support
-                  {supportUnreadCount > 0 && (
-                    <Badge className="bg-amber-100 text-amber-800">
-                      {supportUnreadCount}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-                <TabsTrigger value="requests" className="flex-none px-3">
-                  Requests
-                </TabsTrigger>
-                <TabsTrigger value="invites" className="flex-none px-3">
-                  Invites
-                </TabsTrigger>
-                <TabsTrigger value="announcements" className="flex-none px-3">
-                  Announcements
-                </TabsTrigger>
-                <TabsTrigger value="overview" className="flex-none px-3">
-                  Overview
-                </TabsTrigger>
-                <TabsTrigger value="enrollments" className="flex-none px-3">
-                  Enrollments
-                </TabsTrigger>
-                <TabsTrigger value="compositions" className="flex-none px-3">
-                  Compositions
-                </TabsTrigger>
-                <TabsTrigger value="transactions" className="flex-none px-3">
-                  Transactions
-                </TabsTrigger>
-              </TabsList>
-            </div>
+
 
             <div className="xl:flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
               {/* Overview */}
@@ -4197,12 +4154,17 @@ export function AdminPanel() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)]">
-                <div className="min-w-0 space-y-4">
-                  <div className="rounded-xl border border-border/70">
-                    <div className="border-b border-border/60 px-3 py-2 text-sm font-semibold">
-                      Start User Chat
-                    </div>
-                    <div className="space-y-3 p-3">
+                <div className={`min-w-0 space-y-4 ${supportMobileView === "conversation" ? "hidden 2xl:block" : "block"}`}>
+                  <Collapsible open={isAdminChatComposerOpen} onOpenChange={setIsAdminChatComposerOpen}>
+                    <div className="rounded-xl border border-border/70">
+                      <CollapsibleTrigger asChild>
+                        <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-semibold">
+                          Start User Chat
+                          <ChevronDown className={`size-4 transition-transform ${isAdminChatComposerOpen ? "rotate-180" : ""}`} />
+                        </button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <div className="space-y-3 border-t border-border/60 p-3">
                       <div>
                         <label className="mb-1 block text-xs font-medium text-muted-foreground">
                           User
@@ -4322,8 +4284,10 @@ export function AdminPanel() {
                           )}
                         </Button>
                       </div>
+                        </div>
+                      </CollapsibleContent>
                     </div>
-                  </div>
+                  </Collapsible>
 
                   <div className="rounded-xl border border-border/70">
                     <div className="border-b border-border/60 px-3 py-2 text-sm font-semibold">
@@ -4422,7 +4386,10 @@ export function AdminPanel() {
                                     ? "border-primary bg-primary/10"
                                     : "border-border/70 bg-card hover:bg-muted/40"
                                 }`}
-                                onClick={() => setSelectedSupportThreadId(thread.id)}
+                                onClick={() => {
+                                  setSelectedSupportThreadId(thread.id);
+                                  setSupportMobileView("conversation");
+                                }}
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <p className="line-clamp-1 text-sm font-semibold">
@@ -4461,9 +4428,12 @@ export function AdminPanel() {
                   </div>
                 </div>
 
-                <div className="min-w-0 overflow-hidden rounded-xl border border-border/70">
+                <div className={`min-w-0 overflow-hidden rounded-xl border border-border/70 ${supportMobileView === "conversation" ? "block" : "hidden 2xl:block"}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
-                    <div>
+                    <div className="flex items-center gap-2">
+                      <Button type="button" size="sm" variant="ghost" className="2xl:hidden" onClick={() => setSupportMobileView("queue")}>
+                        Back
+                      </Button>
                       <p className="max-w-full break-words font-semibold">
                         {selectedSupportThread?.subject || "Select an assigned support chat"}
                       </p>
