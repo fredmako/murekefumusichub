@@ -281,7 +281,7 @@ export function MessengerPage() {
         }
       }
     },
-    [appUser?.id, threads.length],
+    [appUser?.id],
   );
 
   const loadMessages = useCallback(
@@ -325,7 +325,7 @@ export function MessengerPage() {
         }
       }
     },
-    [loadThreads, messages.length],
+    [loadThreads],
   );
 
   useEffect(() => {
