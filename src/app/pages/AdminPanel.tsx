@@ -612,14 +612,14 @@ export function AdminPanel() {
   const fetchSupportTickets = async (background = false) => {
     if (supportTicketsRequestRef.current) return;
     supportTicketsRequestRef.current = true;
-    if (!background && supportTickets.length === 0) setSupportTicketsLoading(true);
+    if (!background) setSupportTicketsLoading(true);
     try {
       const tickets = await supportService.getAdminTicketQueue();
       const nextTickets = ensureArray<any>(tickets, ["tickets", "threads"]);
       setSupportTickets((current) => JSON.stringify(current) === JSON.stringify(nextTickets) ? current : nextTickets);
     } catch (error: any) {
       console.error("[admin-support] fetch tickets failed:", error);
-      toast.error(error?.message || "Failed to load support tickets");
+      if (!background) toast.error(error?.message || "Failed to load support tickets");
     } finally {
       supportTicketsRequestRef.current = false;
       if (!background) setSupportTicketsLoading(false);
@@ -632,7 +632,7 @@ export function AdminPanel() {
   ) => {
     if (supportThreadsRequestRef.current) return;
     supportThreadsRequestRef.current = true;
-    if (!background && supportThreads.length === 0) setSupportThreadsLoading(true);
+    if (!background) setSupportThreadsLoading(true);
     try {
       const threads = await supportService.getAdminThreads(stateOverride);
       const nextThreads = ensureArray<any>(threads, ["threads", "tickets"]);
@@ -646,7 +646,7 @@ export function AdminPanel() {
       });
     } catch (error: any) {
       console.error("[admin-support] fetch threads failed:", error);
-      toast.error(error?.message || "Failed to load support chats");
+      if (!background) toast.error(error?.message || "Failed to load support chats");
     } finally {
       supportThreadsRequestRef.current = false;
       if (!background) setSupportThreadsLoading(false);
@@ -656,7 +656,7 @@ export function AdminPanel() {
   const fetchSupportMessages = async (threadId: string, markRead = true, background = false) => {
     if (!threadId || supportMessagesRequestRef.current) return;
     supportMessagesRequestRef.current = true;
-    if (!background && supportMessages.length === 0) setSupportMessagesLoading(true);
+    if (!background) setSupportMessagesLoading(true);
     try {
       const response = await supportService.getThreadMessages(threadId);
       const nextMessages = ensureArray<any>(response?.messages, ["messages"]);
@@ -668,7 +668,7 @@ export function AdminPanel() {
       }
     } catch (error: any) {
       console.error("[admin-support] fetch messages failed:", error);
-      toast.error(error?.message || "Failed to load support messages");
+      if (!background) toast.error(error?.message || "Failed to load support messages");
     } finally {
       supportMessagesRequestRef.current = false;
       if (!background) setSupportMessagesLoading(false);
