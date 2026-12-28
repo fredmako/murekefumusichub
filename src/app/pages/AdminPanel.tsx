@@ -4419,7 +4419,7 @@ export function AdminPanel() {
                 <div className={`min-w-0 overflow-hidden rounded-xl border border-border/70 ${supportMobileView === "conversation" ? "block" : "hidden 2xl:block"}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <Button type="button" size="sm" variant="ghost" className="md:hidden" onClick={() => setSupportMobileView("queue")}>
+                      <Button type="button" size="sm" variant="ghost" className="2xl:hidden" onClick={() => setSupportMobileView("queue")}>
                         Back
                       </Button>
                       <p className="max-w-full break-words font-semibold">
